@@ -126,12 +126,18 @@ function dailyCard(game, day, previousDay, states) {
     grid.append(column);
     const previousColumn = element("div","draw previous-draw");
     previousColumn.setAttribute("aria-label", "Yesterday's " + slotLabel(slot) + " result");
-    previousColumn.append(balls(game,previous.draw,true));
+    const previousNumbers = element("strong","previous-combination",previous.draw ? previous.draw.numbers.join(" – ") : "—");
+    previousNumbers.setAttribute("aria-label", previous.draw ? "Winning numbers " + previous.draw.numbers.join(", ") : "Result unavailable");
+    previousColumn.append(element("span","previous-time",slotLabel(slot)), previousNumbers);
     history.append(previousColumn);
   }
   const previousSection = element("div","previous-section");
-  previousSection.append(element("div","previous-date","YESTERDAY'S RESULTS · " + displayDate(previousDay)), history);
-  content.append(element("div","today-date","TODAY'S RESULTS · " + displayDate(day)), grid, previousSection);
+  const previousHeading = element("div","previous-date");
+  previousHeading.append(element("strong","","YESTERDAY"),element("span","",displayDate(previousDay)));
+  previousSection.append(previousHeading, history);
+  const todayHeading = element("div","today-date");
+  todayHeading.append(element("strong","","TODAY"),element("span","",displayDate(day)));
+  content.append(todayHeading, grid, previousSection);
   card.append(content);
   return card;
 }
