@@ -164,12 +164,13 @@ function countdownText(drawAt, now = Date.now()) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, "0")).join(":");
 }
-function logo(game) {
+function logo(game, showSchedule = true) {
   const box = element("div", "logo-box");
   const img = element("img");
   img.src = "assets/logo_" + game.code + ".png";
   img.alt = game.label;
-  box.append(img, element("span","schedule",game.days.length === 7 ? "EVERY DAY" : game.days.map(i => ["SUN","MON","TUE","WED","THU","FRI","SAT"][i]).join(" · ")));
+  box.append(img);
+  if (showSchedule) box.append(element("span","schedule",game.days.length === 7 ? "EVERY DAY" : game.days.map(i => ["SUN","MON","TUE","WED","THU","FRI","SAT"][i]).join(" · ")));
   return box;
 }
 function balls(game, draw, multi) {
@@ -185,8 +186,10 @@ function sourceTag(draw) {
 }
 function dailyCard(game, day, previousDay, states) {
   const card = element("article","card multiple");
-  card.append(logo(game));
-  const content = element("div","daily-content");
+  const gameLogo = logo(game,false);
+  const todayHeading = element("div","today-date");
+  todayHeading.append(element("strong","","TODAY"),element("span","",displayDate(day)));
+  gameLogo.append(todayHeading);
   const grid = element("div","draws multi today-draws");
   const history = element("div","draws multi previous-draws");
   for (const [index, slot] of game.slots.entries()) {
@@ -207,8 +210,11 @@ function dailyCard(game, day, previousDay, states) {
     grid.append(column);
     const previousColumn = element("div","draw previous-draw");
     previousColumn.setAttribute("aria-label", "Yesterday's " + slotLabel(slot) + " result");
-    const previousNumbers = element("strong","previous-combination",previous.draw ? previous.draw.numbers.join(" – ") : "—");
+    const previousNumbers = element("div","previous-combination");
     previousNumbers.setAttribute("aria-label", previous.draw ? "Winning numbers " + previous.draw.numbers.join(", ") : "Result unavailable");
+    for (const number of previous.draw ? previous.draw.numbers : Array(game.count).fill("–")) {
+      previousNumbers.append(element("span","previous-number",number));
+    }
     previousColumn.append(element("span","previous-time",slotLabel(slot)), previousNumbers);
     history.append(previousColumn);
   }
@@ -216,10 +222,7 @@ function dailyCard(game, day, previousDay, states) {
   const previousHeading = element("div","previous-date");
   previousHeading.append(element("strong","","YESTERDAY"),element("span","",displayDate(previousDay)));
   previousSection.append(previousHeading, history);
-  const todayHeading = element("div","today-date");
-  todayHeading.append(element("strong","","TODAY"),element("span","",displayDate(day)));
-  content.append(todayHeading, grid, previousSection);
-  card.append(content);
+  card.append(gameLogo, grid, previousSection);
   return card;
 }
 function singleCard(game) {
