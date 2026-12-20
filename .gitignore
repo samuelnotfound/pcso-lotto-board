@@ -1,0 +1,4 @@
+.lotto-cache/
+__pycache__/
+*.pyc
+site/results.tmp

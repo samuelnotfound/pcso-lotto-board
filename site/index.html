@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12378f">
+  <title>PCSO Lotto Draw Results</title>
+  <link rel="icon" href="assets/pcso-emblem.png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <img class="emblem" src="assets/pcso-emblem.png" alt="PCSO">
+      <div class="brand-title"><strong>LOTTO</strong><span>DRAW RESULTS</span></div>
+    </div>
+    <div class="campaigns">
+      <img class="suki" src="assets/suki-logo.png" alt="Suki Lotto">
+      <img class="responsible" src="assets/play-responsibly.png" alt="18+ Play Responsibly">
+    </div>
+    <div class="clock-panel">
+      <div id="clock-date" class="clock-date">Philippine time</div>
+      <time id="clock" class="clock-time">--:--:--</time>
+    </div>
+  </header>
+  <section class="day-bar" aria-label="Results date">
+    <div class="day-heading">
+      <h1 id="view-title">TODAY'S RESULTS</h1>
+      <p id="view-date"></p>
+    </div>
+    <nav class="view-controls" aria-label="Display controls">
+      <button id="today" type="button" class="active" aria-pressed="true">Today</button>
+      <button id="yesterday" type="button" aria-pressed="false">Yesterday</button>
+      <button id="rotate" type="button" aria-label="Pause rotation" aria-pressed="true">Ⅱ Auto</button>
+      <button id="fullscreen" type="button" aria-label="Toggle full screen">⛶</button>
+    </nav>
+    <div class="timer-track" aria-hidden="true"><span id="timer"></span></div>
+  </section>
+  <main class="board" aria-label="National Lotto draw results">
+    <section class="column daily">
+      <div class="section-title"><h2>DAILY &amp; DIGIT DRAWS</h2><span>2 PM · 5 PM · 9 PM</span></div>
+      <div id="daily-games" class="daily-games"></div>
+    </section>
+    <section class="column jackpots">
+      <div class="section-title"><h2>JACKPOT DRAWS</h2><span>9 PM</span></div>
+      <div id="jackpot-games" class="jackpot-games"></div>
+    </section>
+  </main>
+  <footer>
+    <span id="status" role="status">Connecting to result feed…</span>
+    <span class="legend">LAST DRAW = no draw on selected day</span>
+    <a href="https://lottomatik.pcso.gov.ph/lotto-results" target="_blank" rel="noopener noreferrer">PCSO official results ↗</a>
+  </footer>
+  <noscript>Enable JavaScript to view the automatically updating draw board.</noscript>
+</body>
+</html>
