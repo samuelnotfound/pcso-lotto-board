@@ -185,10 +185,9 @@ function logo(game, showSchedule = true) {
   return box;
 }
 function balls(game, draw, multi) {
-  const row = element("div", "balls" + (multi ? " multi-ball" : ""));
+  const row = element("div", "balls" + (multi ? " multi-ball" : "") + (draw ? " has-numbers" : " empty"));
   row.setAttribute("aria-label", draw ? "Winning numbers " + draw.numbers.join(", ") : "Result pending");
-  const nums = draw ? draw.numbers : Array(game.count).fill("–");
-  for (const n of nums) row.append(element("span", "ball" + (draw ? "" : " pending"), n));
+  if (draw) for (const n of draw.numbers) row.append(element("span", "ball", n));
   return row;
 }
 function sourceTag(draw) {
@@ -208,21 +207,23 @@ function dailyCard(game, day, previousDay, states) {
     const [state, previous] = states[index];
     const draw = state.draw;
     const column = element("div","draw");
-    column.append(element("strong","draw-time",slotLabel(slot)));
+    const heading = element("div","draw-heading");
+    heading.append(element("strong","draw-time",slotLabel(slot)));
     if (state.drawAt) {
-      column.append(drawTimer(state.drawAt), element("span","ball-status",state.message));
-    } else column.append(balls(game,draw,true));
+      heading.append(drawTimer(state.drawAt));
+    }
+    column.append(heading,balls(game,draw,true));
     if (draw) {
       if (draw.jackpot != null) column.append(element("div","prize",money(draw.jackpot)));
       const tag = sourceTag(draw);
       if (tag) column.append(tag);
-    } else if (!state.drawAt) column.append(element("span","ball-status",state.message));
+    }
     grid.append(column);
     const previousColumn = element("div","draw previous-draw");
     previousColumn.setAttribute("aria-label", "Yesterday's " + slotLabel(slot) + " result");
     const previousNumbers = element("div","previous-combination");
     previousNumbers.setAttribute("aria-label", previous.draw ? "Winning numbers " + previous.draw.numbers.join(", ") : "Result unavailable");
-    for (const number of previous.draw ? previous.draw.numbers : Array(game.count).fill("–")) {
+    for (const number of previous.draw ? previous.draw.numbers : []) {
       previousNumbers.append(element("span","previous-number",number));
     }
     previousColumn.append(element("span","previous-time",slotLabel(slot)), previousNumbers);
@@ -244,7 +245,10 @@ function singleCard(game, day, state, previous) {
   const main = element("div","single-today");
   const label = element("div","single-schedule");
   if (available) {
-    label.append(element("strong","available-label","DRAW TODAY"),element("span","",slotLabel(game.slots[0])));
+    const timing = element("div","single-timing");
+    timing.append(element("span","",slotLabel(game.slots[0])));
+    if (state.drawAt) timing.append(drawTimer(state.drawAt));
+    label.append(element("strong","available-label","DRAW TODAY"),timing);
     main.append(label);
     if (state.draw) {
       main.classList.add("has-result");
@@ -252,8 +256,7 @@ function singleCard(game, day, state, previous) {
       result.append(balls(game,state.draw,false));
       if (state.draw.jackpot != null) result.append(element("span","prize",money(state.draw.jackpot)));
       main.append(result);
-    } else if (state.drawAt) main.append(drawTimer(state.drawAt));
-    else main.append(element("strong","single-awaiting",state.message));
+    } else main.append(balls(game,null,false));
   } else {
     const next = nextScheduledDay(game,day);
     label.append(element("strong","next-label","NEXT DRAW"),element("span","",slotLabel(game.slots[0])));
@@ -261,7 +264,7 @@ function singleCard(game, day, state, previous) {
   }
   const last = element("div","single-history");
   const date = element("div","last-date");
-  date.append(element("small","","LAST RESULT"),element("strong","",previous ? displayDate(previous.date) : "—"));
+  date.append(element("small","","LAST RESULT"),element("strong","",previous ? displayDate(previous.date) : ""));
   const lastContent = element("div","last-content");
   lastContent.append(balls(game,previous,false));
   if (previous && previous.jackpot != null) lastContent.append(element("span","prize",money(previous.jackpot)));
