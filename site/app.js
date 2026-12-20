@@ -73,7 +73,9 @@ function findDraw(game, slot, day) {
     return { draw: null, notScheduled: true, message: day === dayKey() ? "No draw today" : "No draw yesterday" };
   }
   if (data.conflicts.some(c => c.date === day && c.game === game.code && c.slot === slot)) return { draw: null, message: "Checking conflicting result" };
-  if (day === dayKey() && slot > timeFormatter.format(new Date())) return { draw: null, message: "Draw at " + slotLabel(slot) };
+  if (day === dayKey() && slot > timeFormatter.format(new Date())) {
+    return { draw: null, drawAt: Date.parse(day + "T" + slot + ":00+08:00"), message: "Until draw" };
+  }
   return { draw: null, message: fetchFailed ? "Result unavailable" : "Awaiting result" };
 }
 function element(tag, cls, text) {
@@ -87,6 +89,11 @@ function money(value) {
 }
 function winners(value) {
   return Number.isInteger(value) && value >= 0 ? value.toLocaleString("en-PH") : "—";
+}
+function countdownText(drawAt, now = Date.now()) {
+  const seconds = Math.max(0, Math.ceil((drawAt - now) / 1000));
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
 }
 function logo(game) {
   const box = element("div", "logo-box");
@@ -117,12 +124,17 @@ function dailyCard(game, day, previousDay, states) {
     const [state, previous] = states[index];
     const draw = state.draw;
     const column = element("div","draw");
-    column.append(element("strong","draw-time",slotLabel(slot)), balls(game,draw,true));
+    column.append(element("strong","draw-time",slotLabel(slot)));
+    if (state.drawAt) {
+      const timer = element("strong","draw-countdown",countdownText(state.drawAt));
+      timer.dataset.drawAt = String(state.drawAt);
+      column.append(timer, element("span","ball-status",state.message));
+    } else column.append(balls(game,draw,true));
     if (draw) {
       if (draw.jackpot != null || draw.winners != null) column.append(element("div","prize",money(draw.jackpot) + " · " + winners(draw.winners) + " WINNERS"));
       const tag = sourceTag(draw);
       if (tag) column.append(tag);
-    } else column.append(element("span","ball-status",state.message));
+    } else if (!state.drawAt) column.append(element("span","ball-status",state.message));
     grid.append(column);
     const previousColumn = element("div","draw previous-draw");
     previousColumn.setAttribute("aria-label", "Yesterday's " + slotLabel(slot) + " result");
@@ -237,6 +249,10 @@ function tick() {
   if (lastRenderedDay && day !== lastRenderedDay) refresh();
   if (minute !== lastRenderedMinute) { lastRenderedMinute = minute; render(); }
   lastRenderedDay = day;
+  for (const timer of document.querySelectorAll(".draw-countdown")) {
+    const remaining = countdownText(Number(timer.dataset.drawAt), now.getTime());
+    if (timer.textContent !== remaining) timer.textContent = remaining;
+  }
 }
 const fullscreen = $("fullscreen");
 if (!document.fullscreenEnabled && !document.documentElement.webkitRequestFullscreen) fullscreen.hidden = true;

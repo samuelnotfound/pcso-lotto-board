@@ -88,6 +88,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e4a619; outline-offs
 .previous-combination { font-size: clamp(17px, 1.2vw, 23px); font-weight: 850; color: #203b64; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.2; }
 .ball.pending { background: #e9edf4; color: #a1aebf; border: 1px solid #d2dbe8; box-shadow: none; text-shadow: none; }
 .ball-status { min-height: 1em; color: #7b5b13; font-size: clamp(10px, .9vw, 16px); font-weight: 800; }
+.draw-countdown { display: flex; align-items: center; justify-content: center; min-height: clamp(23px, 2.45vw, 48px); color: var(--navy); font-size: clamp(16px, 1.65vw, 32px); font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .prize { font-size: clamp(10px, .85vw, 17px); font-weight: 750; color: var(--ink); white-space: nowrap; }
 .prize strong { font-variant-numeric: tabular-nums; }
 .single-draw { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 30%); align-items: center; gap: clamp(5px, .7vw, 14px); }
@@ -144,6 +145,7 @@ footer .legend { color: #ffdf81; }
   .ball { --ball-size: clamp(28px, 7vw, 60px); font-size: clamp(17px, 3.9vw, 32px); }
   .balls.multi-ball .ball { --ball-size: clamp(24px, 5.3vw, 48px); font-size: clamp(14px, 2.9vw, 27px); }
   .today-draws .balls.multi-ball .ball { --ball-size: clamp(28px, 5.3vw, 48px); font-size: clamp(16px, 2.9vw, 27px); }
+  .draw-countdown { min-height: clamp(28px, 5.3vw, 48px); font-size: clamp(16px, 2.9vw, 26px); }
   .draw-time { font-size: clamp(14px, 3vw, 22px); }
   .today-date, .previous-date { font-size: clamp(11px, 2.8vw, 17px); }
   .previous-time { font-size: clamp(10px, 2vw, 14px); }
@@ -161,6 +163,7 @@ footer .legend { color: #ffdf81; }
   .daily-content { gap: 5px; }
   .previous-draws .draw { flex-direction: column; gap: 3px; }
   .card.multiple .today-draws .balls .ball { --ball-size: clamp(28px, 9vw, 42px); font-size: clamp(16px, 4.4vw, 23px); }
+  .draw-countdown { min-height: clamp(28px, 9vw, 42px); font-size: clamp(15px, 4.3vw, 22px); }
   .card:not(.multiple) { display: grid; grid-template-columns: 67px minmax(0,1fr); gap: 6px; padding: 8px; }
   .single-draw { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
   .single-draw .meta { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; border: none; padding: 0; justify-content: center; gap: 3px 7px; }
