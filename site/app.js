@@ -107,11 +107,11 @@ function sourceTag(draw) {
   if (draw && ["Daily Tribune","GMA News"].includes(draw.source)) return element("span","tag news","NEWS");
   return null;
 }
-function dailyCard(game, previousDay, states) {
+function dailyCard(game, day, previousDay, states) {
   const card = element("article","card multiple");
   card.append(logo(game));
   const content = element("div","daily-content");
-  const grid = element("div","draws multi");
+  const grid = element("div","draws multi today-draws");
   const history = element("div","draws multi previous-draws");
   for (const [index, slot] of game.slots.entries()) {
     const [state, previous] = states[index];
@@ -129,7 +129,9 @@ function dailyCard(game, previousDay, states) {
     previousColumn.append(balls(game,previous.draw,true));
     history.append(previousColumn);
   }
-  content.append(grid, element("div","previous-date","YESTERDAY · " + displayDate(previousDay)), history);
+  const previousSection = element("div","previous-section");
+  previousSection.append(element("div","previous-date","YESTERDAY'S RESULTS · " + displayDate(previousDay)), history);
+  content.append(element("div","today-date","TODAY'S RESULTS · " + displayDate(day)), grid, previousSection);
   card.append(content);
   return card;
 }
@@ -160,7 +162,7 @@ function render() {
   const states = dailyGames.map(game => game.slots.map(slot => [findDraw(game,slot,day), findDraw(game,slot,previousDay)]));
   const dailyKey = JSON.stringify([day,states]);
   if (dailyKey !== render.lastDaily) {
-    const cards = dailyGames.map((game,index) => dailyCard(game,previousDay,states[index]));
+    const cards = dailyGames.map((game,index) => dailyCard(game,day,previousDay,states[index]));
     if (daily.children.length === 4) {
       daily.children[0].replaceWith(cards[0]);
       daily.children[1].replaceWith(cards[1]);
