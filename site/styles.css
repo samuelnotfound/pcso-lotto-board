@@ -81,7 +81,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e4a619; outline-offs
 .previous-date { background: #f5c744; color: #631c18; }
 .previous-draws { padding: 3px 0; }
 .previous-draws .draw + .draw { border-color: #e5c66e; }
-.daily-content .previous-draws .balls .ball { --ball-size: clamp(20px, 1.55vw, 29px); background: #fffaf0; color: #8c261b; border: 1px solid #c9943d; box-shadow: none; text-shadow: none; font-size: clamp(12px, 1.05vw, 21px); }
+.daily-content .previous-draws .balls .ball { --ball-size: clamp(24px, 1.55vw, 29px); background: #fffaf0; color: #8c261b; border: 1px solid #c9943d; box-shadow: none; text-shadow: none; font-size: clamp(14px, 1.05vw, 21px); }
 .daily-content .previous-draws .ball.pending { color: #9f8970; border-color: #e0cda2; background: #fff8e8; }
 .ball.pending { background: #e9edf4; color: #a1aebf; border: 1px solid #d2dbe8; box-shadow: none; text-shadow: none; }
 .ball-status { min-height: 1em; color: #7b5b13; font-size: clamp(10px, .9vw, 16px); font-weight: 800; }
