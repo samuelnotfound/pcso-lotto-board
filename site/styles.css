@@ -150,3 +150,12 @@ footer .legend { color: #ffdf81; }
   .day-heading p { font-size: 13px; }
   footer { gap: 6px; }
 }
+
+/* Keep every card and the footer in the visible TV viewport. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .masthead, .day-bar, footer { flex-shrink: 0; }
+  .board { flex: 1 1 0; min-height: 0; }
+  .column { min-height: 0; }
+  .daily-games { grid-template-rows: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .jackpot-games { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+}

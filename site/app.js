@@ -26,7 +26,6 @@ let auto = true;
 let nextRotation = Date.now() + ROTATE_MS;
 let data = { checkedAt: null, online: false, draws: [], conflicts: [] };
 let fetchFailed = false;
-let hasFetched = false;
 let lastRenderedDay = "";
 let lastRenderedMinute = "";
 let requestRunning = false;
@@ -194,7 +193,6 @@ async function refresh() {
       try { localStorage.setItem("pcso_results_v1", JSON.stringify(data)); } catch (_) {}
     }
     fetchFailed = false;
-    hasFetched = true;
     render();
   } catch (_) {
     fetchFailed = true;
@@ -253,3 +251,4 @@ render();
 refresh();
 setInterval(tick, 200);
 setInterval(refresh, REFRESH_MS);
+
