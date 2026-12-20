@@ -71,14 +71,13 @@ function normalize(payload) {
 }
 function findDraw(game, slot, day) {
   const exact = data.draws.find(d => d.game === game.code && d.slot === slot && d.date === day);
-  if (exact) return { draw: exact, historical: false, message: "" };
+  if (exact) return { draw: exact, message: "" };
   if (!game.days.includes(weekday(day))) {
-    const prior = data.draws.find(d => d.game === game.code && d.slot === slot && d.date < day);
-    return { draw: prior || null, historical: Boolean(prior), message: prior ? "" : "No draw on this day" };
+    return { draw: null, notScheduled: true, message: day === dayKey() ? "No draw today" : "No draw yesterday" };
   }
-  if (data.conflicts.some(c => c.date === day && c.game === game.code && c.slot === slot)) return { draw: null, historical: false, message: "Checking conflicting result" };
-  if (day === dayKey() && slot > timeFormatter.format(new Date())) return { draw: null, historical: false, message: "Draw at " + slotLabel(slot) };
-  return { draw: null, historical: false, message: fetchFailed ? "Result unavailable" : "Awaiting result" };
+  if (data.conflicts.some(c => c.date === day && c.game === game.code && c.slot === slot)) return { draw: null, message: "Checking conflicting result" };
+  if (day === dayKey() && slot > timeFormatter.format(new Date())) return { draw: null, message: "Draw at " + slotLabel(slot) };
+  return { draw: null, message: fetchFailed ? "Result unavailable" : "Awaiting result" };
 }
 function element(tag, cls, text) {
   const node = document.createElement(tag);
@@ -134,15 +133,20 @@ function dailyCard(game, day) {
 function singleCard(game, day) {
   const state = findDraw(game, game.slots[0], day);
   const draw = state.draw;
-  const card = element("article","card" + (state.historical ? " historical" : ""));
+  const card = element("article","card" + (state.notScheduled ? " not-scheduled" : ""));
   card.append(logo(game));
+  if (state.notScheduled) {
+    const status = element("div","not-scheduled-message");
+    status.append(element("strong","",state.message.toUpperCase()));
+    card.append(status);
+    return card;
+  }
   const content = element("div","single-draw");
   const main = element("div","draw");
   main.append(balls(game,draw,false));
   if (draw) main.append(element("div","prize","FIRST PRIZE " + money(draw.jackpot)));
   else main.append(element("span","ball-status",state.message));
   const meta = element("div","meta");
-  if (state.historical) meta.append(element("span","tag","LAST DRAW"));
   meta.append(element("small","","WINNERS"),element("strong","",draw ? winners(draw.winners) : "—"),
     element("span","actual-date",displayDate(draw ? draw.date : day)));
   const tag = sourceTag(draw);
@@ -251,4 +255,5 @@ render();
 refresh();
 setInterval(tick, 200);
 setInterval(refresh, REFRESH_MS);
+
 

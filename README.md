@@ -1,6 +1,6 @@
 # PCSO Lotto Results Board
 
-A responsive results display for phones, PCs, and TVs. Today and Yesterday rotate every 10 seconds. Games with no scheduled draw on the selected day show the most recent preceding result with a **LAST DRAW** label and its actual date. Pending scheduled draws show their time.
+A responsive results display for phones, PCs, and TVs. Today and Yesterday rotate every 10 seconds. Each page displays results for its selected calendar date only. Games with no scheduled draw are marked **NO DRAW TODAY** or **NO DRAW YESTERDAY**. Pending scheduled draws show their time.
 
 GitHub Actions checks the official PCSO LottoMatik archive and supplementary published results every five minutes around the three daily draw times, with hourly checks between draws. GitHub Pages serves the static board and validated JSON. The browser checks the JSON every minute and retains a recent copy for connection interruptions. Each Philippine calendar day, the workflow saves a public result snapshot in the repository to recover after a runner cache eviction. GitHub can delay scheduled jobs, especially under load.
 
