@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#28163e">
+  <title>Lotto Pubmat Generator | Titay QuickConnect</title>
+  <link rel="icon" href="assets/titay-quickconnect.png">
+  <link rel="stylesheet" href="pubmat.css?v=1">
+  <script defer src="app.js?v=20261221-pubmat"></script>
+  <script defer src="pubmat.js?v=1"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="./">‹ Lotto board</a>
+    <img src="assets/titay-quickconnect.png" alt="Titay QuickConnect Business Center">
+  </header>
+  <main class="workspace">
+    <section class="controls" aria-label="Poster settings">
+      <h1>Lotto pubmat generator</h1>
+      <p class="muted">Choose a draw to make a ready-to-post results image.</p>
+      <label for="draw-date">Draw date</label>
+      <input id="draw-date" type="date" required>
+      <fieldset>
+        <legend>Draw time <small>Philippine time</small></legend>
+        <div class="choices times">
+          <label><input type="radio" name="draw-time" value="14:00"><span>2 PM</span></label>
+          <label><input type="radio" name="draw-time" value="17:00"><span>5 PM</span></label>
+          <label><input type="radio" name="draw-time" value="21:00"><span>9 PM</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Post size</legend>
+        <div class="choices sizes">
+          <label><input type="radio" name="poster-size" value="1350" checked><span>Portrait <small>1080 × 1350</small></span></label>
+          <label><input type="radio" name="poster-size" value="1080"><span>Square <small>1080 × 1080</small></span></label>
+        </div>
+      </fieldset>
+      <div id="draw-status" class="status" role="status">Loading draw results…</div>
+      <button id="download" class="primary" type="button" disabled>Download PNG</button>
+      <button id="share" class="secondary" type="button" hidden>Share image</button>
+      <button id="reload-results" class="secondary" type="button">Refresh results</button>
+    </section>
+    <section class="preview" aria-label="Poster preview">
+      <div class="preview-heading"><h2>Preview</h2><span id="image-size">1080 × 1350 px</span></div>
+      <canvas id="poster" width="1080" height="1350" aria-label="Lotto draw results poster"></canvas>
+    </section>
+  </main>
+  <footer>Results from the Lotto board feed · <a href="https://lottomatik.pcso.gov.ph/lotto-results">PCSO results</a></footer>
+</body>
+</html>

@@ -272,6 +272,10 @@ function singleCard({game, state, previous}, day) {
 }
 
 function render() {
+  if (!$("daily-games")) {
+    document.dispatchEvent(new Event("lotto-results-updated"));
+    return;
+  }
   const day = dayKey();
   const previousDay = shiftDay(day, -1);
   const dailyGames = GAMES.slice(0, 2);
@@ -360,12 +364,12 @@ function tick() {
   const now = new Date();
   const day = dayKey(now);
   const currentTime = clockFormatter.format(now);
-  if ($("clock").textContent !== currentTime) $("clock").textContent = currentTime;
+  if ($("clock") && $("clock").textContent !== currentTime) $("clock").textContent = currentTime;
   const minute = day + " " + timeFormatter.format(now);
   if (now.getTime() >= nextPollAt) refresh();
   if (minute !== lastRenderedMinute) {
     lastRenderedMinute = minute;
-    $("clock-date").textContent = displayDate(day, true);
+    if ($("clock-date")) $("clock-date").textContent = displayDate(day, true);
     render();
   }
   for (const timer of document.querySelectorAll(".draw-countdown")) {
@@ -374,8 +378,8 @@ function tick() {
   }
 }
 const fullscreen = $("fullscreen");
-if (!document.fullscreenEnabled && !document.documentElement.webkitRequestFullscreen) fullscreen.hidden = true;
-fullscreen.addEventListener("click", () => {
+if (fullscreen && !document.fullscreenEnabled && !document.documentElement.webkitRequestFullscreen) fullscreen.hidden = true;
+fullscreen?.addEventListener("click", () => {
   const root = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
