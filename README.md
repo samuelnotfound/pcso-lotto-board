@@ -2,7 +2,7 @@
 
 A responsive results display for phones, PCs, and TVs. Today's 2D and 3D results are shown above smaller rows for yesterday's results. Other games show their latest published draw and its actual date. Pending scheduled draws show their time.
 
-GitHub Actions checks the official PCSO LottoMatik archive and supplementary published results every five minutes around the three daily draw times, with hourly checks between draws. GitHub Pages serves the static board and validated JSON. The browser checks the JSON every minute and retains a recent copy for connection interruptions. Each Philippine calendar day, the workflow saves a public result snapshot in the repository to recover after a runner cache eviction. GitHub can delay scheduled jobs, especially under load.
+GitHub Actions checks the official PCSO LottoMatik archive and supplementary published results every five minutes around the three daily draw times, with hourly checks between draws. GitHub Pages serves the static board and validated JSON. The browser checks the published JSON, Lotto Tayo's latest feed and the early digit feed once a minute, independently. It retains recent verified results during connection interruptions and resumes polling when the display returns from sleep. Each Philippine calendar day, the workflow saves a public result snapshot in the repository to recover after a runner cache eviction. GitHub can delay scheduled jobs, especially under load.
 
 The public site displays only national Lotto draw results, public game schedules, and public logos. Official PCSO announcements prevail. Results can arrive after the draw depending on source publication and GitHub Actions scheduling.
 
@@ -19,6 +19,7 @@ Source references:
 - [PCSO result search](https://www.pcso.gov.ph/SearchLottoResult.aspx)
 - [Daily Tribune](https://tribune.net.ph/lotto-results)
 - [GMA News](https://www.gmanetwork.com/news/lotto/)
+- [Lotto Tayo JSON feed](https://lottotayo.ph/widget)
 - [PCSO draw schedule, Annual Report 2025](https://www.pcso.gov.ph/pcsofiles/transparency/02/Annual%20Report%202025%20%2820260901%29.pdf#page=91)
 
 Independent display. 18+ Play responsibly.

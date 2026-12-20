@@ -12,8 +12,14 @@ const GAMES = [
   { code: "UL58", label: "Ultra Lotto 6/58", slots: ["21:00"], days: [0,2,5], count: 6, max: 58 }
 ];
 const REFRESH_MS = 60000;
+const HISTORY_REFRESH_MS = 10 * 60000;
+const SOURCE_TIMEOUT_MS = 12000;
+const LATEST_FEED = "https://lottotayo.ph/data/latest.json";
 const EARLY_FEED = "https://raw.githubusercontent.com/kimken147/pcso-results-data/main/data/pending.json";
+const HISTORY_FEED = "https://raw.githubusercontent.com/kimken147/pcso-results-data/main/data/results/";
 const EARLY_SOURCE = "Lotto Tayo (preliminary)";
+const ARCHIVE_SOURCE = "Lotto Tayo (PCSO archive)";
+const SOURCE_GAMES = { ez2: "2DL", swertres: "3DL", "4d": "4DL", "6d": "6DL", "6-42": "LOTTO42", "6-45": "ML45", "6-49": "SL49", "6-55": "GL55", "6-58": "UL58" };
 const TIMEZONE = "Asia/Manila";
 const dayFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 const clockFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: TIMEZONE, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
@@ -24,9 +30,11 @@ const gameByCode = new Map(GAMES.map(g => [g.code, g]));
 const $ = id => document.getElementById(id);
 let data = { checkedAt: null, online: false, draws: [], conflicts: [] };
 let fetchFailed = false;
-let lastRenderedDay = "";
 let lastRenderedMinute = "";
-let requestRunning = false;
+let activePoll = null;
+let nextPollAt = 0;
+let nextHistoryAt = 0;
+let lastCheckedAt = null;
 
 function dayKey(date = new Date()) {
   const parts = Object.fromEntries(dayFormatter.formatToParts(date).map(p => [p.type, p.value]));
@@ -54,17 +62,81 @@ function validDraw(d, today) {
     numbers.every(n => Number.isInteger(n) && n >= (g.digits ? 0 : 1) && n <= g.max) &&
     (g.max < 42 || new Set(numbers).size === g.count);
 }
+function cleanDraw(draw) {
+  // The LottoMatik page can publish winning numbers with a temporary zero prize.
+  const jackpot = typeof draw.jackpot === "number" && Number.isFinite(draw.jackpot) && draw.jackpot > 0 ? draw.jackpot : null;
+  const winners = Number.isInteger(draw.winners) && draw.winners >= 0 && (jackpot !== null || draw.winners > 0) ? draw.winners : null;
+  return { ...draw, jackpot, winners };
+}
+function drawKey(draw) { return [draw.date, draw.game, draw.slot].join("|"); }
 function normalize(payload) {
   if (!payload || !Array.isArray(payload.draws)) throw new Error("Invalid result feed");
   const today = dayKey();
   const seen = new Map();
-  for (const d of payload.draws) if (validDraw(d, today)) seen.set([d.date, d.game, d.slot].join("|"), d);
+  for (const d of payload.draws) if (validDraw(d, today)) seen.set(drawKey(d), cleanDraw(d));
   return {
     checkedAt: typeof payload.checkedAt === "string" ? payload.checkedAt : null,
     online: payload.online === true,
     draws: Array.from(seen.values()).sort((a,b) => b.date.localeCompare(a.date)),
     conflicts: Array.isArray(payload.conflicts) ? payload.conflicts : []
   };
+}
+function parseLottoTayo(payload, preliminary = false) {
+  if (!payload || !Array.isArray(payload.draws)) throw new Error("Invalid Lotto Tayo feed");
+  const today = dayKey();
+  return payload.draws.filter(row => row && typeof row === "object").map(row => ({
+    game: SOURCE_GAMES[row.game || payload.game], date: row.date, slot: row.time,
+    numbers: row.numbers, jackpot: row.jackpot, winners: row.winners,
+    source: preliminary || row.pending === true ? EARLY_SOURCE : ARCHIVE_SOURCE
+  })).filter(draw => validDraw(draw,today)).map(cleanDraw);
+}
+function rank(draw) {
+  if (draw.source === EARLY_SOURCE) return 0;
+  if (draw.source === ARCHIVE_SOURCE) return 2;
+  if (draw.source === "PCSO LottoMatik" || draw.source === "PCSO results table") return draw.jackpot != null ? 3 : 1;
+  return 1;
+}
+function sameNumbers(a,b) {
+  const game = gameByCode.get(a.game);
+  return game.max >= 42 ? a.numbers.every(n => b.numbers.includes(n)) : a.numbers.join("|") === b.numbers.join("|");
+}
+function mergeDraws(incoming) {
+  const today = dayKey();
+  const oldest = shiftDay(today,-14);
+  const blocked = new Set(data.conflicts.map(drawKey));
+  const merged = new Map(data.draws.filter(d => d.date >= oldest && !blocked.has(drawKey(d))).map(d => [drawKey(d),d]));
+  for (const draw of incoming) {
+    const key = drawKey(draw);
+    if (draw.date < oldest || blocked.has(key) || !validDraw(draw,today)) continue;
+    const old = merged.get(key);
+    if (!old) { merged.set(key,draw); continue; }
+    const preferIncoming = rank(draw) >= rank(old);
+    const preferred = preferIncoming ? draw : old;
+    const alternate = preferIncoming ? old : draw;
+    merged.set(key, sameNumbers(old,draw) ? {
+      ...preferred,
+      jackpot: preferred.jackpot ?? alternate.jackpot,
+      winners: preferred.winners ?? alternate.winners
+    } : preferred);
+  }
+  data.draws = [...merged.values()].sort((a,b) => b.date.localeCompare(a.date));
+}
+function applySnapshot(snapshot) {
+  if (data.checkedAt && snapshot.checkedAt && snapshot.checkedAt < data.checkedAt) return;
+  if (snapshot.online) data.conflicts = snapshot.conflicts;
+  data.checkedAt = snapshot.checkedAt || data.checkedAt;
+  data.online = snapshot.online;
+  mergeDraws(snapshot.draws);
+}
+function digitHistoryNeeded() {
+  const today = dayKey();
+  const previous = shiftDay(today,-1);
+  const time = timeFormatter.format(new Date());
+  return GAMES.slice(0,2).some(game => game.slots.some(slot => {
+    const old = data.draws.find(d => d.game === game.code && d.slot === slot && d.date === previous);
+    const current = data.draws.find(d => d.game === game.code && d.slot === slot && d.date === today);
+    return !old || (slot <= time && (!current || (time >= "21:00" && (current.jackpot == null || current.source === EARLY_SOURCE))));
+  }));
 }
 function findDraw(game, slot, day) {
   const exact = data.draws.find(d => d.game === game.code && d.slot === slot && d.date === day);
@@ -197,47 +269,58 @@ function render() {
   updateStatus();
 }
 function updateStatus() {
-  if (!data.checkedAt) {
-    $("status").textContent = fetchFailed ? "Unable to retrieve results" : "Connecting to result feed…";
-    return;
-  }
-  const checked = new Date(data.checkedAt);
-  const valid = !Number.isNaN(checked.getTime());
-  const when = valid ? clockFormatter.format(checked) + " · " + displayDate(dayKey(checked)) : "—";
-  const age = valid ? Date.now() - checked.getTime() : Infinity;
-  $("status").textContent = (fetchFailed || !data.online ? "Saved results · " : age > 90*60000 ? "Updates delayed · " : "") + "Last checked " + when;
+  const when = lastCheckedAt ? clockFormatter.format(lastCheckedAt) : null;
+  $("status").textContent = when
+    ? (fetchFailed ? "Retrying · " : "Auto update · ") + "Checked " + when
+    : fetchFailed ? "Connection interrupted · Retrying…" : "Checking results…";
 }
 async function refresh() {
-  if (requestRunning) return;
-  requestRunning = true;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const json = async url => {
-      const response = await fetch(url + "?v=" + Date.now(), { cache: "no-store", signal: controller.signal });
+  const now = Date.now();
+  if (now < nextPollAt) return;
+  // A suspended TV browser can leave a network request hanging. Give every new
+  // polling cycle its own controller so that the next cycle can recover.
+  if (activePoll) activePoll.abort();
+  const poll = new AbortController();
+  activePoll = poll;
+  nextPollAt = now + REFRESH_MS;
+  let successes = 0;
+  async function check(url, apply) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    poll.signal.addEventListener("abort",cancel,{once:true});
+    const timeout = setTimeout(cancel,SOURCE_TIMEOUT_MS);
+    try {
+      const response = await fetch(url + (url.includes("?") ? "&" : "?") + "v=" + now, { cache: "no-store", signal:controller.signal });
       if (!response.ok) throw new Error("Feed " + response.status);
-      return response.json();
-    };
-    const [snapshot, early] = await Promise.allSettled([json("results.json").then(normalize), json(EARLY_FEED)]);
-    const retained = data.draws.filter(d => d.source === EARLY_SOURCE && d.date === dayKey());
-    fetchFailed = snapshot.status !== "fulfilled";
-    if (!fetchFailed && (!data.checkedAt || !snapshot.value.checkedAt || snapshot.value.checkedAt >= data.checkedAt)) data = snapshot.value;
-    const reports = early.status === "fulfilled" && Array.isArray(early.value.draws) ? early.value.draws : [];
-    const preliminary = reports.map(d => ({ game: {ez2:"2DL",swertres:"3DL"}[d.game], date:d.date, slot:d.time, numbers:d.numbers, jackpot:null, winners:null, source:EARLY_SOURCE }));
-    const key = d => [d.date,d.game,d.slot].join("|");
-    const merged = new Map(data.draws.map(d => [key(d),d]));
-    const blocked = new Set(data.conflicts.map(key));
-    for (const d of [...retained,...preliminary]) {
-      if (d.date !== dayKey() || !validDraw(d,dayKey()) || blocked.has(key(d))) continue;
-      const existing = merged.get(key(d));
-      if (!existing || existing.source === EARLY_SOURCE) merged.set(key(d),d);
+      const payload = await response.json();
+      if (activePoll !== poll || poll.signal.aborted) return;
+      apply(payload);
+      successes++;
+      lastCheckedAt = new Date();
+      fetchFailed = false;
+      try { localStorage.setItem("pcso_results_v1",JSON.stringify(data)); } catch (_) {}
+      render();
+    } catch (_) {
+      // Other sources continue to update independently.
+    } finally {
+      clearTimeout(timeout);
+      poll.signal.removeEventListener("abort",cancel);
     }
-    data.draws = [...merged.values()].sort((a,b) => b.date.localeCompare(a.date));
-    try { localStorage.setItem("pcso_results_v1",JSON.stringify(data)); } catch (_) {}
+  }
+  const checks = [
+    check("results.json", raw => applySnapshot(normalize(raw))),
+    check(LATEST_FEED, raw => mergeDraws(parseLottoTayo(raw))),
+    check(EARLY_FEED, raw => mergeDraws(parseLottoTayo(raw,true)))
+  ];
+  if (now >= nextHistoryAt && digitHistoryNeeded()) {
+    nextHistoryAt = now + HISTORY_REFRESH_MS;
+    checks.push(...["ez2","swertres"].map(game => check(HISTORY_FEED + game + ".json",raw => mergeDraws(parseLottoTayo(raw)))));
+  }
+  await Promise.allSettled(checks);
+  if (activePoll === poll) {
+    activePoll = null;
+    fetchFailed = successes === 0;
     render();
-  } finally {
-    clearTimeout(timeout);
-    requestRunning = false;
   }
 }
 function tick() {
@@ -246,9 +329,8 @@ function tick() {
   $("clock").textContent = clockFormatter.format(now);
   $("clock-date").textContent = displayDate(day,true);
   const minute = day + " " + timeFormatter.format(now);
-  if (lastRenderedDay && day !== lastRenderedDay) refresh();
+  if (now.getTime() >= nextPollAt) refresh();
   if (minute !== lastRenderedMinute) { lastRenderedMinute = minute; render(); }
-  lastRenderedDay = day;
   for (const timer of document.querySelectorAll(".draw-countdown")) {
     const remaining = countdownText(Number(timer.dataset.drawAt), now.getTime());
     if (timer.textContent !== remaining) timer.textContent = remaining;
@@ -263,6 +345,9 @@ fullscreen.addEventListener("click", () => {
   else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); refresh(); } });
+window.addEventListener("focus", () => { tick(); refresh(); });
+window.addEventListener("pageshow", () => { tick(); refresh(); });
+window.addEventListener("online", () => { tick(); refresh(); });
 try {
   const cached = localStorage.getItem("pcso_results_v1");
   if (cached) data = normalize(JSON.parse(cached));

@@ -261,7 +261,14 @@ def validate(code, draw_date, slot, numbers, jackpot, winners, wanted: date):
         return None
     # Digit games show single digits; 2D and jackpot games show two digits.
     formatted = tuple(str(n) if game.digit else f"{n:02d}" for n in values)
-    return Draw(code, draw_date, slot, formatted, as_money(jackpot), as_winners(winners))
+    prize = as_money(jackpot)
+    winner_count = as_winners(winners)
+    if prize == 0:
+        # LottoMatik may publish numbers before it publishes prize details.
+        prize = None
+        if winner_count == 0:
+            winner_count = None
+    return Draw(code, draw_date, slot, formatted, prize, winner_count)
 
 
 class NextData(HTMLParser):
