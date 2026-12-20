@@ -95,8 +95,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #e4a619; outline-offs
 .single-draw .draw { align-items: center; }
 .meta { min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; border-left: 1px solid var(--line); padding-left: clamp(6px, .85vw, 16px); }
 .meta small { font-size: clamp(9px, .72vw, 14px); font-weight: 750; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
-.meta strong { font-size: clamp(15px, 1.5vw, 29px); color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.meta .actual-date { color: var(--ink); font-size: clamp(11px, 1.07vw, 21px); font-weight: 850; white-space: nowrap; }
+.meta .actual-date { color: var(--navy); font-size: clamp(12px, 1.15vw, 23px); font-weight: 850; white-space: nowrap; }
 .tag { display: inline-flex; font-size: clamp(9px, .68vw, 13px); font-weight: 850; letter-spacing: .02em; color: #835a09; background: #fff0c5; border-radius: 4px; padding: .22em .42em; white-space: nowrap; }
 .tag.news { color: #173b7a; background: #dfebfc; }
 footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: #e3ebfc; font-weight: 650; padding: 9px clamp(14px, 2vw, 36px); font-size: clamp(10px, .83vw, 15px); }
@@ -152,7 +151,6 @@ footer .legend { color: #ffdf81; }
   .previous-combination { font-size: clamp(14px, 3vw, 22px); }
   .prize, .ball-status { font-size: clamp(9px, 2.3vw, 15px); }
   .meta .actual-date { font-size: clamp(10px, 2.15vw, 18px); }
-  .meta strong { font-size: clamp(15px, 3.3vw, 24px); }
   footer { flex-wrap: wrap; justify-content: space-between; font-size: 11px; }
   .legend { flex: 1 0 100%; }
 }
@@ -167,7 +165,6 @@ footer .legend { color: #ffdf81; }
   .card:not(.multiple) { display: grid; grid-template-columns: 67px minmax(0,1fr); gap: 6px; padding: 8px; }
   .single-draw { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
   .single-draw .meta { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; border: none; padding: 0; justify-content: center; gap: 3px 7px; }
-  .single-draw .meta strong { font-size: 13px; }
   .single-draw .meta .actual-date { font-size: 13px; }
   .single-draw .draw .balls .ball { --ball-size: clamp(28px, 8vw, 40px); font-size: clamp(15px, 4.4vw, 23px); }
   .day-heading h1 { font-size: 16px; }

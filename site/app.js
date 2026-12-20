@@ -159,9 +159,6 @@ function element(tag, cls, text) {
 function money(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? "₱" + value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 }
-function winners(value) {
-  return Number.isInteger(value) && value >= 0 ? value.toLocaleString("en-PH") : "—";
-}
 function countdownText(drawAt, now = Date.now()) {
   const seconds = Math.max(0, Math.ceil((drawAt - now) / 1000));
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -203,7 +200,7 @@ function dailyCard(game, day, previousDay, states) {
       column.append(timer, element("span","ball-status",state.message));
     } else column.append(balls(game,draw,true));
     if (draw) {
-      if (draw.jackpot != null || draw.winners != null) column.append(element("div","prize",money(draw.jackpot) + " · " + winners(draw.winners) + " WINNERS"));
+      if (draw.jackpot != null) column.append(element("div","prize",money(draw.jackpot)));
       const tag = sourceTag(draw);
       if (tag) column.append(tag);
     } else if (!state.drawAt) column.append(element("span","ball-status",state.message));
@@ -235,7 +232,7 @@ function singleCard(game) {
   if (draw) main.append(element("div","prize","FIRST PRIZE " + money(draw.jackpot)));
   else main.append(element("span","ball-status","Awaiting published result"));
   const meta = element("div","meta");
-  meta.append(element("small","","WINNERS"),element("strong","",draw ? winners(draw.winners) : "—"),
+  meta.append(element("small","","DRAW DATE"),
     element("span","actual-date",draw ? displayDate(draw.date) : "—"));
   const tag = sourceTag(draw);
   if (tag) meta.append(tag);
