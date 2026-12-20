@@ -109,7 +109,6 @@ function balls(game, draw, multi) {
   return row;
 }
 function sourceTag(draw) {
-  if (draw && draw.source === EARLY_SOURCE) return element("span","tag","PRELIMINARY");
   if (draw && ["Daily Tribune","GMA News"].includes(draw.source)) return element("span","tag news","NEWS");
   return null;
 }
