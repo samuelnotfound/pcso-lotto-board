@@ -185,6 +185,15 @@ img { display: block; object-fit: contain; }
   font-family: var(--display);
   font-weight: 800;
 }
+.number-slot {
+  align-self: center;
+  justify-self: center;
+  width: .9em;
+  height: clamp(3px, .1em, 7px);
+  border-radius: 2px;
+  background: #8b9fbc;
+}
+.card[data-game="3DL"] .number-slot { width: .5em; }
 .prize {
   color: var(--muted);
   font-size: clamp(12px, 1.02vw, 28px);
@@ -221,7 +230,17 @@ img { display: block; object-fit: contain; }
 .single-current-result, .last-content { padding-inline: .65vw; }
 .available-today .single-history { background: var(--history); border-top: 1px solid var(--line); }
 .available-today .single-history .balls { color: #203a64; font-size: min(2.32vw, 4.1vh); }
-.single-today .balls { font-size: min(2.8vw, 4.5vh); gap: .46em; width: 100%; }
+.single-game.available-today .balls {
+  display: grid;
+  grid-template-columns: repeat(var(--number-count), minmax(0, 1fr));
+  text-align: center;
+  width: 100%;
+  padding-inline: 3%;
+  gap: 0;
+}
+.digits .single-game.available-today .balls { padding-inline: 15%; }
+.single-game .number-slot { width: 62%; }
+.single-today .balls { font-size: min(2.8vw, 4.5vh); }
 .single-today .balls.has-numbers { background: #ffda50; border-radius: 6px; padding-bottom: .07em; }
 .available-today .prize { font-size: clamp(10px, min(1vw, 1.7vh), 28px); line-height: 1.14; }
 footer {

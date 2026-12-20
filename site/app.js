@@ -186,12 +186,19 @@ function logo(game) {
   return box;
 }
 
-function numbers(draw, previous = false) {
+function numbers(draw, {pendingCount = 0, previous = false} = {}) {
   const row = element("div", "balls " + (draw ? "has-numbers" : "empty"));
-  row.setAttribute("aria-label", draw ? "Winning numbers " + draw.numbers.join(", ") : "Result unavailable");
   if (draw) {
+    row.setAttribute("aria-label", "Winning numbers " + draw.numbers.join(", "));
     if (draw.source === "Daily Tribune" || draw.source === "GMA News") row.title = draw.source;
     for (const n of draw.numbers) row.append(element("span", previous ? "previous-number" : "ball", n));
+  } else {
+    row.setAttribute("aria-label", pendingCount ? "Waiting for results" : "Result unavailable");
+    for (let i = 0; i < pendingCount; i++) {
+      const line = element("span", "number-slot");
+      line.setAttribute("aria-hidden", "true");
+      row.append(line);
+    }
   }
   return row;
 }
@@ -214,13 +221,13 @@ function dailyCard(game, previousDay, states) {
     const [state, previous] = states[index];
     const column = element("div", "draw");
     column.setAttribute("aria-label", "Today at " + slotLabel(slot));
-    column.append(numbers(state.draw));
+    column.append(numbers(state.draw, {pendingCount: game.count}));
     if (state.draw?.jackpot != null) column.append(element("span", "prize", money(state.draw.jackpot)));
     grid.append(column);
 
     const past = element("div", "previous-combination");
     past.setAttribute("aria-label", "Yesterday at " + slotLabel(slot));
-    past.append(numbers(previous.draw, true));
+    past.append(numbers(previous.draw, {previous: true}));
     history.append(past);
   }
   const previousSection = element("div", "previous-section");
@@ -231,7 +238,7 @@ function dailyCard(game, previousDay, states) {
   return card;
 }
 
-function singleResult(draw, current) {
+function singleResult(game, draw, current) {
   const row = element("div", current ? "single-today" : "single-history");
   if (current) {
     row.append(element("strong", "available-label", "Today"));
@@ -241,7 +248,7 @@ function singleResult(draw, current) {
     row.append(date);
   }
   const result = element("div", current ? "single-current-result" : "last-content");
-  result.append(numbers(draw));
+  result.append(numbers(draw, {pendingCount: current ? game.count : 0}));
   if (draw?.jackpot != null) result.append(element("span", "prize", money(draw.jackpot)));
   row.append(result);
   return row;
@@ -250,15 +257,16 @@ function singleResult(draw, current) {
 function singleCard({game, state, previous}, day) {
   const card = element("article", "card single-game" + (state.notScheduled ? "" : " available-today"));
   card.dataset.game = game.code;
+  card.style.setProperty("--number-count", game.count);
   const gameLogo = logo(game);
   const content = element("div", "single-game-content");
   if (state.notScheduled) {
     const next = nextScheduledDay(game, day);
     gameLogo.append(element("span", "next-date", "Next " + displayDate(next)));
   } else {
-    content.append(singleResult(state.draw, true));
+    content.append(singleResult(game, state.draw, true));
   }
-  content.append(singleResult(previous, false));
+  content.append(singleResult(game, previous, false));
   card.append(gameLogo, content);
   return card;
 }
