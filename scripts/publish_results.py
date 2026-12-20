@@ -8,7 +8,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("LOTTO_CACHE_DIR", str(ROOT / ".lotto-cache"))
 from lotto_data import now_ph
-from lotto_history import fetch_board
+from lotto_history import CACHE_FILE, fetch_board
+from lotto_data import data_dir
+
+# A committed public snapshot provides a fallback if Actions loses its cache.
+destination = ROOT / "site" / "results.json"
+cache = data_dir() / CACHE_FILE
+if not cache.exists() and destination.exists():
+    try:
+        previous = json.loads(destination.read_text(encoding="utf-8"))
+        cache.write_text(json.dumps(previous.get("draws", [])), encoding="utf-8")
+    except (OSError, ValueError, AttributeError):
+        pass
 
 now = now_ph()
 snapshot = fetch_board(now.date())
@@ -19,7 +30,6 @@ payload = {
     "draws": [asdict(draw) for draw in sorted(snapshot.history.values(), key=lambda d: (d.date, d.game, d.slot))],
     "conflicts": [{"date": str(snapshot.today.day), "game": game, "slot": slot} for game, slot in sorted(snapshot.today.conflicts)],
 }
-destination = ROOT / "site" / "results.json"
 temporary = destination.with_suffix(".tmp")
 temporary.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 temporary.replace(destination)
