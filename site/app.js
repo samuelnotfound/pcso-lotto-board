@@ -186,6 +186,7 @@ function sourceTag(draw) {
 }
 function dailyCard(game, day, previousDay, states) {
   const card = element("article","card multiple");
+  card.dataset.game = game.code;
   const gameLogo = logo(game,false);
   const todayHeading = element("div","today-date");
   todayHeading.append(element("strong","","TODAY"),element("span","",displayDate(day)));
@@ -228,6 +229,7 @@ function dailyCard(game, day, previousDay, states) {
 function singleCard(game) {
   const draw = data.draws.find(d => d.game === game.code && d.slot === game.slots[0]);
   const card = element("article","card");
+  card.dataset.game = game.code;
   card.append(logo(game));
   const content = element("div","single-draw");
   const main = element("div","draw");
