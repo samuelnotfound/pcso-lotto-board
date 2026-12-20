@@ -6,14 +6,15 @@
   <meta name="theme-color" content="#12378f">
   <title>PCSO Lotto Draw Results</title>
   <link rel="icon" href="assets/pcso-emblem.png">
-  <link rel="stylesheet" href="styles.css?v=20261220-display-digits">
-  <script defer src="app.js?v=20261220-display-digits"></script>
+  <link rel="preload" href="assets/barlow-semi-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261220-scoreboard">
+  <script defer src="app.js?v=20261220-scoreboard"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="brand">
       <img class="emblem" src="assets/pcso-emblem.png" alt="PCSO">
-      <div class="brand-title"><strong>LOTTO</strong><span>DRAW RESULTS</span></div>
+      <h1 class="brand-title"><strong>LOTTO</strong><span>DRAW RESULTS</span></h1>
     </div>
     <div class="campaigns">
       <img class="suki" src="assets/suki-logo.png" alt="Suki Lotto">
@@ -21,25 +22,24 @@
     </div>
     <div class="clock-panel">
       <div id="clock-date" class="clock-date">Philippine time</div>
-      <time id="clock" class="clock-time">--:--:--</time>
+      <time id="clock" class="clock-time" aria-label="Philippine time"></time>
     </div>
+    <button id="fullscreen" type="button" aria-label="Toggle full screen" title="Toggle full screen"></button>
   </header>
-  <section class="day-bar" aria-label="Results date">
-    <div class="day-heading">
-      <h1>TODAY'S DRAWS</h1>
-      <p id="view-date"></p>
-    </div>
-    <nav class="view-controls" aria-label="Display controls">
-      <button id="fullscreen" type="button" aria-label="Toggle full screen">⛶</button>
-    </nav>
-  </section>
   <main class="board" aria-label="National Lotto draw results">
-    <section class="column daily">
-      <div class="section-title"><h2>DAILY &amp; DIGIT DRAWS</h2><span>2 PM · 5 PM · 9 PM</span></div>
+    <section class="panel daily" aria-labelledby="daily-title">
+      <div class="section-title">
+        <h2 id="daily-title">Daily draws</h2>
+        <div id="draw-times" class="draw-times"></div>
+      </div>
       <div id="daily-games" class="daily-games"></div>
     </section>
-    <section class="column jackpots">
-      <div class="section-title"><h2>JACKPOT DRAWS</h2><span>9 PM</span></div>
+    <section class="panel digits" aria-labelledby="digits-title">
+      <div class="section-title"><h2 id="digits-title">4D &amp; 6D draws</h2><span>9 PM</span></div>
+      <div id="digit-games" class="digit-games"></div>
+    </section>
+    <section class="panel jackpots" aria-labelledby="jackpot-title">
+      <div class="section-title"><h2 id="jackpot-title">Jackpot draws</h2><div id="jackpot-time"></div></div>
       <div id="jackpot-games" class="jackpot-games"></div>
     </section>
   </main>
