@@ -14,7 +14,7 @@
   --ink: #111c32;
   --muted: #526585;
   --line: #d8e1ef;
-  --history: #eff4fb;
+  --history: #f6f8fc;
   --display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --gutter: clamp(10px, 1.1vw, 26px);
   --label-column: 21%;
@@ -164,9 +164,21 @@ img { display: block; object-fit: contain; }
 }
 .logo-box { gap: clamp(3px, .55vh, 8px); }
 .logo-box img { width: 80%; height: clamp(42px, 8vh, 120px); }
+/* The schedule controls the tint. Keep previous draws on a neutral surface. */
+.available-today {
+  --today-bg: #d6f5e9;
+  --today-ink: #066449;
+  background: var(--today-bg);
+}
+.available-today[data-game="3DL"],
+.available-today[data-game="SL49"] { --today-bg: #d9edff; --today-ink: #1258a0; }
+.digits .available-today,
+.available-today[data-game="UL58"] { --today-bg: #e9e2ff; --today-ink: #5b379d; }
+.available-today[data-game="LOTTO42"],
+.available-today[data-game="ML45"] { --today-bg: #ffe4d6; --today-ink: #a33712; }
 .available-label {
-  color: #302200;
-  background: var(--gold);
+  color: white;
+  background: var(--today-ink);
   font-size: clamp(13px, 1.1vw, 30px);
   font-weight: 750;
   line-height: 1.4;
@@ -188,12 +200,13 @@ img { display: block; object-fit: contain; }
 .number-slot {
   align-self: center;
   justify-self: center;
-  width: .9em;
-  height: clamp(3px, .1em, 7px);
-  border-radius: 2px;
-  background: #8b9fbc;
+  width: 1.04em;
+  height: .95em;
+  background: #d9dde3;
+  border: 1px solid #929ca9;
+  border-radius: .15em;
 }
-.card[data-game="3DL"] .number-slot { width: .5em; }
+.card[data-game="3DL"] .number-slot { width: .66em; }
 .prize {
   color: var(--muted);
   font-size: clamp(12px, 1.02vw, 28px);
@@ -210,7 +223,7 @@ img { display: block; object-fit: contain; }
 .draw .balls { font-size: min(3.95vw, 7.25vh); width: 100%; }
 .draw .balls.has-numbers { background: #ffda50; border-radius: 7px; padding: .065em 0 .105em; }
 .previous-section { grid-column: 1 / -1; background: var(--history); border-top: 1px solid var(--line); }
-.previous-combination .balls { font-size: min(2.5vw, 4.4vh); color: #203a64; gap: .48em; }
+.previous-combination .balls { font-size: min(2vw, 3.6vh); color: #203a64; gap: .48em; }
 .previous-date, .last-date { color: var(--muted); font-size: clamp(12px, 1.04vw, 30px); font-weight: 600; line-height: 1.18; }
 .previous-date strong, .last-date strong { color: var(--navy); font-size: 1.13em; font-weight: 700; }
 
@@ -226,10 +239,10 @@ img { display: block; object-fit: contain; }
 }
 .single-game .logo-box { border-right: 1px solid var(--line); }
 .next-date { color: var(--muted); font-size: clamp(11px, .95vw, 27px); font-weight: 600; white-space: nowrap; }
-.single-history .balls { font-size: min(2.72vw, 5.05vh); gap: .42em; color: #183259; }
+.single-history .balls { font-size: min(2.15vw, 4vh); gap: .42em; color: #183259; }
 .single-current-result, .last-content { padding-inline: .65vw; }
 .available-today .single-history { background: var(--history); border-top: 1px solid var(--line); }
-.available-today .single-history .balls { color: #203a64; font-size: min(2.32vw, 4.1vh); }
+.available-today .single-history .balls { color: #203a64; font-size: min(1.85vw, 3.3vh); }
 .single-game.available-today .balls {
   display: grid;
   grid-template-columns: repeat(var(--number-count), minmax(0, 1fr));
@@ -239,7 +252,7 @@ img { display: block; object-fit: contain; }
   gap: 0;
 }
 .digits .single-game.available-today .balls { padding-inline: 15%; }
-.single-game .number-slot { width: 62%; }
+.single-game .number-slot { width: 76%; max-width: 1.15em; }
 .single-today .balls { font-size: min(2.8vw, 4.5vh); }
 .single-today .balls.has-numbers { background: #ffda50; border-radius: 6px; padding-bottom: .07em; }
 .available-today .prize { font-size: clamp(10px, min(1vw, 1.7vh), 28px); line-height: 1.14; }
@@ -310,12 +323,12 @@ footer a:hover { text-decoration: underline; }
   .draw { padding: 6px 1vw; }
   .draw .balls { font-size: clamp(26px, 7.4vw, 64px); }
   .previous-section { min-height: 54px; }
-  .previous-combination .balls { font-size: clamp(20px, 4.6vw, 34px); }
+  .previous-combination .balls { font-size: clamp(17px, 3.9vw, 29px); }
   .previous-date, .last-date { font-size: 14px; }
   .single-game { min-height: 120px; }
   .logo-box img { height: clamp(40px, 10vw, 74px); }
-  .single-history .balls { font-size: clamp(24px, 5.8vw, 46px); }
-  .available-today .single-history .balls { font-size: clamp(20px, 4.8vw, 35px); }
+  .single-history .balls { font-size: clamp(19px, 4.7vw, 38px); }
+  .available-today .single-history .balls { font-size: clamp(16px, 4vw, 30px); }
   .single-today .balls { font-size: clamp(23px, 5.6vw, 40px); }
   .single-current-result, .last-content { padding-inline: 1.1vw; }
   .prize, .available-today .prize { font-size: 13px; }
@@ -333,13 +346,13 @@ footer a:hover { text-decoration: underline; }
   .draw { padding-block: 0; }
   .draw .balls { font-size: 4vh; }
   .previous-section, .single-game { min-height: 0; }
-  .previous-combination .balls { font-size: 2.55vh; }
+  .previous-combination .balls { font-size: 2.05vh; }
   .previous-date, .last-date { font-size: 1.15vh; }
   .available-label { font-size: 1.23vh; }
   .single-game .logo-box img { height: 5vh; }
-  .single-history .balls { font-size: min(3.35vh, 5vw); }
+  .single-history .balls { font-size: min(2.65vh, 4vw); }
   .single-today .balls { font-size: min(2.4vh, 5vw); }
-  .available-today .single-history .balls { font-size: min(2.2vh, 4.5vw); }
+  .available-today .single-history .balls { font-size: min(1.8vh, 3.7vw); }
   .available-today .prize { font-size: 1vh; }
 }
 @media (max-width: 720px) {
@@ -378,7 +391,8 @@ footer a:hover { text-decoration: underline; }
   .masthead { padding-inline: 6px; gap: 5px; }
   .clock-date { font-size: 9px; }
   .previous-date strong { font-size: 11px; }
-  .single-game .balls { gap: .21em; font-size: 6vw; }
+  .single-game .balls { gap: .21em; }
+  .single-today .balls { font-size: 6vw; }
   .single-game .next-date { font-size: 9px; }
   .multiple .draw .balls { font-size: 7vw; }
 }
