@@ -1,6 +1,6 @@
 # PCSO Lotto Results Board
 
-A responsive results display for phones, PCs, and TVs. Today's 2D and 3D results are shown above smaller rows for yesterday's results. Other games show their latest published draw and its actual date. Pending scheduled draws show their time.
+A responsive results display for phones, PCs, and TVs. Games scheduled today are highlighted, with live countdowns until the draw. Today's 2D and 3D results appear above yesterday's results. The other games show today's draw or their next scheduled date, with the last published winning combination underneath.
 
 GitHub Actions checks the official PCSO LottoMatik archive and supplementary published results every five minutes around the three daily draw times, with hourly checks between draws. GitHub Pages serves the static board and validated JSON. The browser checks the published JSON, Lotto Tayo's latest feed and the early digit feed once a minute, independently. It retains recent verified results during connection interruptions and resumes polling when the display returns from sleep. Each Philippine calendar day, the workflow saves a public result snapshot in the repository to recover after a runner cache eviction. GitHub can delay scheduled jobs, especially under load.
 

@@ -164,6 +164,17 @@ function countdownText(drawAt, now = Date.now()) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, "0")).join(":");
 }
+function drawTimer(drawAt) {
+  const timer = element("strong","draw-countdown",countdownText(drawAt));
+  timer.dataset.drawAt = String(drawAt);
+  return timer;
+}
+function nextScheduledDay(game, day) {
+  for (let offset = 1; offset <= 7; offset++) {
+    const candidate = shiftDay(day,offset);
+    if (game.days.includes(weekday(candidate))) return candidate;
+  }
+}
 function logo(game, showSchedule = true) {
   const box = element("div", "logo-box");
   const img = element("img");
@@ -185,11 +196,11 @@ function sourceTag(draw) {
   return null;
 }
 function dailyCard(game, day, previousDay, states) {
-  const card = element("article","card multiple");
+  const card = element("article","card multiple available-today");
   card.dataset.game = game.code;
   const gameLogo = logo(game,false);
   const todayHeading = element("div","today-date");
-  todayHeading.append(element("strong","","TODAY"),element("span","",displayDate(day)));
+  todayHeading.append(element("strong","available-label","DRAW TODAY"),element("span","",displayDate(day)));
   gameLogo.append(todayHeading);
   const grid = element("div","draws multi today-draws");
   const history = element("div","draws multi previous-draws");
@@ -199,9 +210,7 @@ function dailyCard(game, day, previousDay, states) {
     const column = element("div","draw");
     column.append(element("strong","draw-time",slotLabel(slot)));
     if (state.drawAt) {
-      const timer = element("strong","draw-countdown",countdownText(state.drawAt));
-      timer.dataset.drawAt = String(state.drawAt);
-      column.append(timer, element("span","ball-status",state.message));
+      column.append(drawTimer(state.drawAt), element("span","ball-status",state.message));
     } else column.append(balls(game,draw,true));
     if (draw) {
       if (draw.jackpot != null) column.append(element("div","prize",money(draw.jackpot)));
@@ -226,22 +235,38 @@ function dailyCard(game, day, previousDay, states) {
   card.append(gameLogo, grid, previousSection);
   return card;
 }
-function singleCard(game) {
-  const draw = data.draws.find(d => d.game === game.code && d.slot === game.slots[0]);
-  const card = element("article","card");
+function singleCard(game, day, state, previous) {
+  const available = !state.notScheduled;
+  const card = element("article","card single-game" + (available ? " available-today" : ""));
   card.dataset.game = game.code;
-  card.append(logo(game));
-  const content = element("div","single-draw");
-  const main = element("div","draw");
-  main.append(balls(game,draw,false));
-  if (draw) main.append(element("div","prize","FIRST PRIZE " + money(draw.jackpot)));
-  else main.append(element("span","ball-status","Awaiting published result"));
-  const meta = element("div","meta");
-  meta.append(element("small","","DRAW DATE"),
-    element("span","actual-date",draw ? displayDate(draw.date) : "—"));
-  const tag = sourceTag(draw);
-  if (tag) meta.append(tag);
-  content.append(main,meta);
+  card.append(logo(game,false));
+  const content = element("div","single-game-content");
+  const main = element("div","single-today");
+  const label = element("div","single-schedule");
+  if (available) {
+    label.append(element("strong","available-label","DRAW TODAY"),element("span","",slotLabel(game.slots[0])));
+    main.append(label);
+    if (state.draw) {
+      main.classList.add("has-result");
+      const result = element("div","single-current-result");
+      result.append(balls(game,state.draw,false));
+      if (state.draw.jackpot != null) result.append(element("span","prize",money(state.draw.jackpot)));
+      main.append(result);
+    } else if (state.drawAt) main.append(drawTimer(state.drawAt));
+    else main.append(element("strong","single-awaiting",state.message));
+  } else {
+    const next = nextScheduledDay(game,day);
+    label.append(element("strong","next-label","NEXT DRAW"),element("span","",slotLabel(game.slots[0])));
+    main.append(label,element("strong","next-date",displayDate(next)));
+  }
+  const last = element("div","single-history");
+  const date = element("div","last-date");
+  date.append(element("small","","LAST RESULT"),element("strong","",previous ? displayDate(previous.date) : "—"));
+  const lastContent = element("div","last-content");
+  lastContent.append(balls(game,previous,false));
+  if (previous && previous.jackpot != null) lastContent.append(element("span","prize",money(previous.jackpot)));
+  last.append(date,lastContent);
+  content.append(main,last);
   card.append(content);
   return card;
 }
@@ -258,14 +283,16 @@ function render() {
     if (daily.children.length === 4) {
       daily.children[0].replaceWith(cards[0]);
       daily.children[1].replaceWith(cards[1]);
-    } else daily.replaceChildren(...cards, ...GAMES.slice(2,4).map(singleCard));
+    } else daily.replaceChildren(...cards);
     render.lastDaily = dailyKey;
   }
-  const latest = JSON.stringify(GAMES.slice(2).map(g => data.draws.find(d => d.game === g.code)));
+  const singles = GAMES.slice(2).map(game => ({game, state:findDraw(game,game.slots[0],day), previous:data.draws.find(d => d.game === game.code && d.date < day)}));
+  const latest = JSON.stringify([day,singles]);
   if (latest !== render.lastLatest) {
-    daily.children[2].replaceWith(singleCard(GAMES[2]));
-    daily.children[3].replaceWith(singleCard(GAMES[3]));
-    $("jackpot-games").replaceChildren(...GAMES.slice(4).map(singleCard));
+    const availableFirst = (a,b) => Number(Boolean(a.state.notScheduled)) - Number(Boolean(b.state.notScheduled));
+    const makeCard = ({game,state,previous}) => singleCard(game,day,state,previous);
+    daily.replaceChildren(daily.children[0],daily.children[1],...singles.slice(0,2).sort(availableFirst).map(makeCard));
+    $("jackpot-games").replaceChildren(...singles.slice(2).sort(availableFirst).map(makeCard));
     render.lastLatest = latest;
   }
   updateStatus();
