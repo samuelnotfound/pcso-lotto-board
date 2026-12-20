@@ -13,6 +13,8 @@ const GAMES = [
 ];
 const ROTATE_MS = 10000;
 const REFRESH_MS = 60000;
+const EARLY_FEED = "https://raw.githubusercontent.com/kimken147/pcso-results-data/main/data/pending.json";
+const EARLY_SOURCE = "Lotto Tayo (preliminary)";
 const TIMEZONE = "Asia/Manila";
 const dayFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 const clockFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: TIMEZONE, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
@@ -107,6 +109,7 @@ function balls(game, draw, multi) {
   return row;
 }
 function sourceTag(draw) {
+  if (draw && draw.source === EARLY_SOURCE) return element("span","tag","PRELIMINARY");
   if (draw && ["Daily Tribune","GMA News"].includes(draw.source)) return element("span","tag news","NEWS");
   return null;
 }
@@ -121,7 +124,7 @@ function dailyCard(game, day) {
     column.append(element("strong","draw-time",slotLabel(slot)),
       element("span","draw-date",displayDate(draw ? draw.date : day)), balls(game,draw,true));
     if (draw) {
-      column.append(element("div","prize",money(draw.jackpot) + " · " + winners(draw.winners) + " WINNERS"));
+      if (draw.jackpot != null || draw.winners != null) column.append(element("div","prize",money(draw.jackpot) + " · " + winners(draw.winners) + " WINNERS"));
       const tag = sourceTag(draw);
       if (tag) column.append(tag);
     } else column.append(element("span","ball-status",state.message));
@@ -130,25 +133,18 @@ function dailyCard(game, day) {
   card.append(grid);
   return card;
 }
-function singleCard(game, day) {
-  const state = findDraw(game, game.slots[0], day);
-  const draw = state.draw;
-  const card = element("article","card" + (state.notScheduled ? " not-scheduled" : ""));
+function singleCard(game) {
+  const draw = data.draws.find(d => d.game === game.code && d.slot === game.slots[0]);
+  const card = element("article","card");
   card.append(logo(game));
-  if (state.notScheduled) {
-    const status = element("div","not-scheduled-message");
-    status.append(element("strong","",state.message.toUpperCase()));
-    card.append(status);
-    return card;
-  }
   const content = element("div","single-draw");
   const main = element("div","draw");
   main.append(balls(game,draw,false));
   if (draw) main.append(element("div","prize","FIRST PRIZE " + money(draw.jackpot)));
-  else main.append(element("span","ball-status",state.message));
+  else main.append(element("span","ball-status","Awaiting published result"));
   const meta = element("div","meta");
   meta.append(element("small","","WINNERS"),element("strong","",draw ? winners(draw.winners) : "—"),
-    element("span","actual-date",displayDate(draw ? draw.date : day)));
+    element("span","actual-date",draw ? displayDate(draw.date) : "—"));
   const tag = sourceTag(draw);
   if (tag) meta.append(tag);
   content.append(main,meta);
@@ -158,7 +154,7 @@ function singleCard(game, day) {
 function render() {
   const day = selectedDay();
   document.body.dataset.view = view;
-  $("view-title").textContent = view === "today" ? "TODAY'S RESULTS" : "YESTERDAY'S RESULTS";
+  $("view-title").textContent = "2D & 3D DRAW DATE";
   $("view-date").textContent = displayDate(day, true);
   $("today").classList.toggle("active", view === "today");
   $("yesterday").classList.toggle("active", view === "yesterday");
@@ -167,8 +163,19 @@ function render() {
   $("rotate").textContent = auto ? "Ⅱ Auto" : "▶ Auto";
   $("rotate").setAttribute("aria-label", auto ? "Pause rotation" : "Resume rotation");
   $("rotate").setAttribute("aria-pressed", String(auto));
-  $("daily-games").replaceChildren(...GAMES.slice(0, 2).map(g => dailyCard(g,day)), ...GAMES.slice(2,4).map(g => singleCard(g,day)));
-  $("jackpot-games").replaceChildren(...GAMES.slice(4).map(g => singleCard(g,day)));
+  const daily = $("daily-games");
+  const cards = GAMES.slice(0, 2).map(g => dailyCard(g,day));
+  if (daily.children.length === 4) {
+    daily.children[0].replaceWith(cards[0]);
+    daily.children[1].replaceWith(cards[1]);
+  } else daily.replaceChildren(...cards, ...GAMES.slice(2,4).map(singleCard));
+  const latest = JSON.stringify(GAMES.slice(2).map(g => data.draws.find(d => d.game === g.code)));
+  if (latest !== render.lastLatest) {
+    daily.children[2].replaceWith(singleCard(GAMES[2]));
+    daily.children[3].replaceWith(singleCard(GAMES[3]));
+    $("jackpot-games").replaceChildren(...GAMES.slice(4).map(singleCard));
+    render.lastLatest = latest;
+  }
   updateStatus();
 }
 function updateStatus() {
@@ -188,18 +195,27 @@ async function refresh() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch("results.json?v=" + Date.now(), { cache: "no-store", signal: controller.signal });
-    if (!response.ok) throw new Error("Feed " + response.status);
-    const next = normalize(await response.json());
-    // A cache or CDN can briefly return an older revision during deployment.
-    if (!data.checkedAt || !next.checkedAt || next.checkedAt >= data.checkedAt) {
-      data = next;
-      try { localStorage.setItem("pcso_results_v1", JSON.stringify(data)); } catch (_) {}
+    const json = async url => {
+      const response = await fetch(url + "?v=" + Date.now(), { cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error("Feed " + response.status);
+      return response.json();
+    };
+    const [snapshot, early] = await Promise.allSettled([json("results.json").then(normalize), json(EARLY_FEED)]);
+    const retained = data.draws.filter(d => d.source === EARLY_SOURCE && d.date === dayKey());
+    fetchFailed = snapshot.status !== "fulfilled";
+    if (!fetchFailed && (!data.checkedAt || !snapshot.value.checkedAt || snapshot.value.checkedAt >= data.checkedAt)) data = snapshot.value;
+    const reports = early.status === "fulfilled" && Array.isArray(early.value.draws) ? early.value.draws : [];
+    const preliminary = reports.map(d => ({ game: {ez2:"2DL",swertres:"3DL"}[d.game], date:d.date, slot:d.time, numbers:d.numbers, jackpot:null, winners:null, source:EARLY_SOURCE }));
+    const key = d => [d.date,d.game,d.slot].join("|");
+    const merged = new Map(data.draws.map(d => [key(d),d]));
+    const blocked = new Set(data.conflicts.map(key));
+    for (const d of [...retained,...preliminary]) {
+      if (d.date !== dayKey() || !validDraw(d,dayKey()) || blocked.has(key(d))) continue;
+      const existing = merged.get(key(d));
+      if (!existing || existing.source === EARLY_SOURCE) merged.set(key(d),d);
     }
-    fetchFailed = false;
-    render();
-  } catch (_) {
-    fetchFailed = true;
+    data.draws = [...merged.values()].sort((a,b) => b.date.localeCompare(a.date));
+    try { localStorage.setItem("pcso_results_v1",JSON.stringify(data)); } catch (_) {}
     render();
   } finally {
     clearTimeout(timeout);

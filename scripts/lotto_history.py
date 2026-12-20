@@ -15,6 +15,9 @@ from lotto_data import (
 )
 
 TRIBUNE = "https://tribune.net.ph/lotto-results/"
+LOTTO_TAYO = "https://raw.githubusercontent.com/kimken147/pcso-results-data/main/data/"
+ARCHIVE_FILES = {"2DL": "ez2", "3DL": "swertres", "4DL": "4d", "6DL": "6d", "LOTTO42": "6-42", "ML45": "6-45", "SL49": "6-49", "GL55": "6-55", "UL58": "6-58"}
+EARLY_SOURCE = "Lotto Tayo (preliminary)"
 LOOKBACK = 14
 CACHE_FILE = "published_history_v2.json"
 
@@ -57,6 +60,33 @@ def official_rows(html, expected_kind=None, expected_value=None):
         if draw:
             draws.append(replace(draw, source="PCSO LottoMatik"))
     return draws
+
+
+def archive_rows(raw, wanted_days, preliminary=False, expected_code=None):
+    """Parse Lotto Tayo's dated PCSO archive or its separately labeled early feed."""
+    payload = json.loads(raw)
+    rows = payload.get("draws")
+    if not isinstance(rows, list):
+        raise ValueError("Lotto Tayo draw list unavailable")
+    codes = {name: code for code, name in ARCHIVE_FILES.items()}
+    results = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        code = codes.get(row.get("game") or payload.get("game"))
+        if code not in BY_CODE or (expected_code and code != expected_code):
+            continue
+        if preliminary and code not in ("2DL", "3DL"):
+            continue
+        day_key = parse_date(row.get("date"))
+        if day_key not in wanted_days:
+            continue
+        slot = parse_slot(row.get("time")) or ("21:00" if len(BY_CODE[code].slots) == 1 else None)
+        draw = validate(code, day_key, slot, row.get("numbers"), row.get("jackpot"),
+                        row.get("winners"), date.fromisoformat(day_key))
+        if draw:
+            results.append(replace(draw, source=EARLY_SOURCE if preliminary else "Lotto Tayo (PCSO archive)"))
+    return results
 
 
 def tribune_rows(html, wanted):
@@ -229,6 +259,31 @@ def fetch_board(wanted):
     missing = {key for key in targets if key not in history and key not in conflicts}
     incomplete = {key for key in targets if key in history and
                   (history[key].jackpot is None or history[key].winners is None)}
+    # Official archive data fills gaps in the PCSO site and supersedes early results.
+    archive_codes = {key[1] for key in missing | incomplete} | {
+        key[1] for key in targets if key in history and history[key].source == EARLY_SOURCE
+    }
+    day_keys = {str(day) for day in days}
+    archive_specs = [(LOTTO_TAYO + "results/" + ARCHIVE_FILES[code] + ".json",
+                      lambda raw, c=code: archive_rows(raw, day_keys, expected_code=c))
+                     for code in sorted(archive_codes)]
+    archive_groups, archive_reached = fetch_group(archive_specs) if archive_specs else ([], 0)
+    archive, _ = collect_official(archive_groups, current)
+    for key, draw in archive.items():
+        if key in conflicts:
+            continue
+        old = history.get(key)
+        if old is None or old.source == EARLY_SOURCE:
+            history[key] = draw
+        else:
+            merged = merge_same_draw(old, draw)
+            if merged:
+                history[key] = merged
+
+    missing = {key for key in targets if key not in history and key not in conflicts}
+    incomplete = {key for key in targets if key in history and
+                  history[key].source != EARLY_SOURCE and
+                  (history[key].jackpot is None or history[key].winners is None)}
     needed = {date.fromisoformat(key[0]) for key in missing | incomplete}
 
     backup_specs = []
@@ -258,12 +313,22 @@ def fetch_board(wanted):
         else:
             history[key] = draw
 
+    # The early 2D/3D feed is available before the PCSO evening batch. Its
+    # numbers stay explicitly preliminary until an official result replaces them.
+    early_groups, early_reached = fetch_group([
+        (LOTTO_TAYO + "pending.json", lambda raw: archive_rows(raw, {str(wanted)}, preliminary=True))
+    ])
+    early, _ = collect_official(early_groups, current)
+    for key, draw in early.items():
+        if key not in conflicts and (key not in history or history[key].source == EARLY_SOURCE):
+            history[key] = draw
+
     history = {key: d for key, d in history.items() if days[-1].isoformat() <= d.date <= wanted.isoformat()}
     save_history(history)
     today = {d.key: d for d in history.values() if d.date == wanted.isoformat() and is_published(d, current)}
     today_conflicts = {(game, slot) for day, game, slot in conflicts if day == str(wanted)}
     previous = select_previous(history, wanted)
-    online = reached + backup_reached > 0
+    online = reached + archive_reached + backup_reached + early_reached > 0
     source = "PCSO + news backup" if any(d.source in ("GMA News", "Daily Tribune") for d in history.values()) else "PCSO LottoMatik"
     message = "Some published numbers conflict" if conflicts else ""
     return BoardResults(Results(wanted, today, today_conflicts, current, source, online, message), previous, history)
