@@ -11,7 +11,6 @@ const GAMES = [
   { code: "GL55", label: "Grand Lotto 6/55", slots: ["21:00"], days: [1,3,6], count: 6, max: 55 },
   { code: "UL58", label: "Ultra Lotto 6/58", slots: ["21:00"], days: [0,2,5], count: 6, max: 58 }
 ];
-const ROTATE_MS = 10000;
 const REFRESH_MS = 60000;
 const EARLY_FEED = "https://raw.githubusercontent.com/kimken147/pcso-results-data/main/data/pending.json";
 const EARLY_SOURCE = "Lotto Tayo (preliminary)";
@@ -23,9 +22,6 @@ const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numer
 const shortDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 const gameByCode = new Map(GAMES.map(g => [g.code, g]));
 const $ = id => document.getElementById(id);
-let view = "today";
-let auto = true;
-let nextRotation = Date.now() + ROTATE_MS;
 let data = { checkedAt: null, online: false, draws: [], conflicts: [] };
 let fetchFailed = false;
 let lastRenderedDay = "";
@@ -49,7 +45,6 @@ function slotLabel(slot) {
   const hour = Number(slot.slice(0, 2));
   return (hour % 12 || 12) + " " + (hour < 12 ? "AM" : "PM");
 }
-function selectedDay() { const today = dayKey(); return view === "today" ? today : shiftDay(today, -1); }
 function validDraw(d, today) {
   const g = d && gameByCode.get(d.game);
   if (!g || typeof d.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || d.date > today || !g.slots.includes(d.slot) || !Array.isArray(d.numbers) || d.numbers.length !== g.count) return false;
@@ -112,24 +107,30 @@ function sourceTag(draw) {
   if (draw && ["Daily Tribune","GMA News"].includes(draw.source)) return element("span","tag news","NEWS");
   return null;
 }
-function dailyCard(game, day) {
+function dailyCard(game, previousDay, states) {
   const card = element("article","card multiple");
   card.append(logo(game));
+  const content = element("div","daily-content");
   const grid = element("div","draws multi");
-  for (const slot of game.slots) {
-    const state = findDraw(game, slot, day);
+  const history = element("div","draws multi previous-draws");
+  for (const [index, slot] of game.slots.entries()) {
+    const [state, previous] = states[index];
     const draw = state.draw;
     const column = element("div","draw");
-    column.append(element("strong","draw-time",slotLabel(slot)),
-      element("span","draw-date",displayDate(draw ? draw.date : day)), balls(game,draw,true));
+    column.append(element("strong","draw-time",slotLabel(slot)), balls(game,draw,true));
     if (draw) {
       if (draw.jackpot != null || draw.winners != null) column.append(element("div","prize",money(draw.jackpot) + " · " + winners(draw.winners) + " WINNERS"));
       const tag = sourceTag(draw);
       if (tag) column.append(tag);
     } else column.append(element("span","ball-status",state.message));
     grid.append(column);
+    const previousColumn = element("div","draw previous-draw");
+    previousColumn.setAttribute("aria-label", "Yesterday's " + slotLabel(slot) + " result");
+    previousColumn.append(balls(game,previous.draw,true));
+    history.append(previousColumn);
   }
-  card.append(grid);
+  content.append(grid, element("div","previous-date","YESTERDAY · " + displayDate(previousDay)), history);
+  card.append(content);
   return card;
 }
 function singleCard(game) {
@@ -151,23 +152,21 @@ function singleCard(game) {
   return card;
 }
 function render() {
-  const day = selectedDay();
-  document.body.dataset.view = view;
-  $("view-title").textContent = "2D & 3D DRAW DATE";
+  const day = dayKey();
+  const previousDay = shiftDay(day,-1);
   $("view-date").textContent = displayDate(day, true);
-  $("today").classList.toggle("active", view === "today");
-  $("yesterday").classList.toggle("active", view === "yesterday");
-  $("today").setAttribute("aria-pressed", String(view === "today"));
-  $("yesterday").setAttribute("aria-pressed", String(view === "yesterday"));
-  $("rotate").textContent = auto ? "Ⅱ Auto" : "▶ Auto";
-  $("rotate").setAttribute("aria-label", auto ? "Pause rotation" : "Resume rotation");
-  $("rotate").setAttribute("aria-pressed", String(auto));
   const daily = $("daily-games");
-  const cards = GAMES.slice(0, 2).map(g => dailyCard(g,day));
-  if (daily.children.length === 4) {
-    daily.children[0].replaceWith(cards[0]);
-    daily.children[1].replaceWith(cards[1]);
-  } else daily.replaceChildren(...cards, ...GAMES.slice(2,4).map(singleCard));
+  const dailyGames = GAMES.slice(0,2);
+  const states = dailyGames.map(game => game.slots.map(slot => [findDraw(game,slot,day), findDraw(game,slot,previousDay)]));
+  const dailyKey = JSON.stringify([day,states]);
+  if (dailyKey !== render.lastDaily) {
+    const cards = dailyGames.map((game,index) => dailyCard(game,previousDay,states[index]));
+    if (daily.children.length === 4) {
+      daily.children[0].replaceWith(cards[0]);
+      daily.children[1].replaceWith(cards[1]);
+    } else daily.replaceChildren(...cards, ...GAMES.slice(2,4).map(singleCard));
+    render.lastDaily = dailyKey;
+  }
   const latest = JSON.stringify(GAMES.slice(2).map(g => data.draws.find(d => d.game === g.code)));
   if (latest !== render.lastLatest) {
     daily.children[2].replaceWith(singleCard(GAMES[2]));
@@ -221,31 +220,16 @@ async function refresh() {
     requestRunning = false;
   }
 }
-function chooseView(next) {
-  view = next;
-  nextRotation = Date.now() + ROTATE_MS;
-  render();
-}
-function toggleAuto() {
-  auto = !auto;
-  nextRotation = Date.now() + ROTATE_MS;
-  render();
-}
 function tick() {
   const now = new Date();
   const day = dayKey(now);
   $("clock").textContent = clockFormatter.format(now);
   $("clock-date").textContent = displayDate(day,true);
   const minute = day + " " + timeFormatter.format(now);
-  if (lastRenderedDay && day !== lastRenderedDay) { chooseView("today"); refresh(); }
+  if (lastRenderedDay && day !== lastRenderedDay) refresh();
   if (minute !== lastRenderedMinute) { lastRenderedMinute = minute; render(); }
   lastRenderedDay = day;
-  if (auto && Date.now() >= nextRotation) chooseView(view === "today" ? "yesterday" : "today");
-  $("timer").style.transform = "scaleX(" + (auto ? Math.max(0, (nextRotation-Date.now())/ROTATE_MS) : 0) + ")";
 }
-$("today").addEventListener("click", () => chooseView("today"));
-$("yesterday").addEventListener("click", () => chooseView("yesterday"));
-$("rotate").addEventListener("click", toggleAuto);
 const fullscreen = $("fullscreen");
 if (!document.fullscreenEnabled && !document.documentElement.webkitRequestFullscreen) fullscreen.hidden = true;
 fullscreen.addEventListener("click", () => {
@@ -253,12 +237,6 @@ fullscreen.addEventListener("click", () => {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
   else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-});
-document.addEventListener("keydown", event => {
-  if (event.target instanceof HTMLButtonElement) return;
-  if (event.code === "Space") { event.preventDefault(); toggleAuto(); }
-  else if (event.key === "ArrowLeft") chooseView("today");
-  else if (event.key === "ArrowRight") chooseView("yesterday");
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); refresh(); } });
 try {
