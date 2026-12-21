@@ -3,13 +3,13 @@
 const GAMES = [
   { code: "2DL", label: "2D Lotto", slots: ["14:00", "17:00", "21:00"], days: [0,1,2,3,4,5,6], count: 2, max: 31, fixedPrize: 4000 },
   { code: "3DL", label: "3D Lotto", slots: ["14:00", "17:00", "21:00"], days: [0,1,2,3,4,5,6], count: 3, max: 9, digits: true, fixedPrize: 4500 },
-  { code: "4DL", label: "4D Lotto", slots: ["21:00"], days: [1,3,5], count: 4, max: 9, digits: true, minimum: 10000 },
-  { code: "6DL", label: "6D Lotto", slots: ["21:00"], days: [2,4,6], count: 6, max: 9, digits: true, minimum: 150000 },
-  { code: "LOTTO42", label: "Lotto 6/42", slots: ["21:00"], days: [2,4,6], count: 6, max: 42, minimum: 10000000 },
-  { code: "ML45", label: "Mega Lotto 6/45", slots: ["21:00"], days: [1,3,5], count: 6, max: 45, minimum: 15000000 },
-  { code: "SL49", label: "Super Lotto 6/49", slots: ["21:00"], days: [0,2,4], count: 6, max: 49, minimum: 25000000 },
-  { code: "GL55", label: "Grand Lotto 6/55", slots: ["21:00"], days: [1,3,6], count: 6, max: 55, minimum: 45000000 },
-  { code: "UL58", label: "Ultra Lotto 6/58", slots: ["21:00"], days: [0,2,5], count: 6, max: 58, minimum: 75000000 }
+  { code: "4DL", label: "4D Lotto", slots: ["21:00"], days: [1,3,5], count: 4, max: 9, digits: true },
+  { code: "6DL", label: "6D Lotto", slots: ["21:00"], days: [2,4,6], count: 6, max: 9, digits: true },
+  { code: "LOTTO42", label: "Lotto 6/42", slots: ["21:00"], days: [2,4,6], count: 6, max: 42 },
+  { code: "ML45", label: "Mega Lotto 6/45", slots: ["21:00"], days: [1,3,5], count: 6, max: 45 },
+  { code: "SL49", label: "Super Lotto 6/49", slots: ["21:00"], days: [0,2,4], count: 6, max: 49 },
+  { code: "GL55", label: "Grand Lotto 6/55", slots: ["21:00"], days: [1,3,6], count: 6, max: 55 },
+  { code: "UL58", label: "Ultra Lotto 6/58", slots: ["21:00"], days: [0,2,5], count: 6, max: 58 }
 ];
 const REFRESH_MS = 60000;
 const HISTORY_REFRESH_MS = 10 * 60000;
@@ -159,20 +159,6 @@ function element(tag, cls, text) {
 function money(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? "₱" + value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
 }
-// Game minimums and rollover rules follow PCSO LottoMatik's Number Picker.
-// An upcoming draw's starting amount can grow with ticket sales.
-function currentPrize(game, draw, previous, day) {
-  if (draw?.jackpot != null) return { text: money(draw.jackpot), starting: false };
-  if (game.fixedPrize) return { text: money(game.fixedPrize), starting: false };
-  if (!game.minimum || !previous || previous.jackpot == null ||
-      !Number.isInteger(previous.winners) || rank(previous) < 2) return null;
-  // Use the last scheduled draw only if we have its published winner count.
-  let expected = shiftDay(day, -1);
-  while (!game.days.includes(weekday(expected))) expected = shiftDay(expected, -1);
-  if (previous.date !== expected) return null;
-  const starting = previous.winners === 0 ? Math.max(game.minimum, previous.jackpot) : game.minimum;
-  return { text: money(starting), starting: true };
-}
 function countdownText(drawAt, now = Date.now()) {
   const seconds = Math.max(0, Math.ceil((drawAt - now) / 1000));
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
@@ -262,8 +248,6 @@ function dailyCard(game, previousDay, states) {
     const column = element("div", "draw");
     column.setAttribute("aria-label", "Today at " + slotLabel(slot));
     column.append(numbers(state.draw, {pendingCount: game.count}));
-    const prize = !sharedPrize && currentPrize(game, state.draw, null, dayKey());
-    if (prize) column.append(element("span", "prize", prize.text));
     grid.append(column);
 
     const past = element("div", "previous-combination");
@@ -281,7 +265,7 @@ function dailyCard(game, previousDay, states) {
   return card;
 }
 
-function singleResult(game, draw, current, previous, day) {
+function singleResult(game, draw, current) {
   const row = element("div", current ? "single-today" : "single-history");
   if (current) {
     row.append(element("strong", "available-label", "TODAY"));
@@ -292,17 +276,7 @@ function singleResult(game, draw, current, previous, day) {
   }
   const result = element("div", current ? "single-current-result" : "last-content");
   result.append(numbers(draw, {pendingCount: current ? game.count : 0}));
-  if (current) {
-    const prize = currentPrize(game, draw, previous, day);
-    if (prize) {
-      const label = element("span", "prize" + (prize.starting ? " starting-prize" : ""), prize.text);
-      if (prize.starting) {
-        label.title = "Starting jackpot for today's draw";
-        label.setAttribute("aria-label", "Starting jackpot " + prize.text);
-      }
-      result.append(label);
-    }
-  } else {
+  if (!current) {
     const details = historyDetails(game, draw);
     if (details) result.append(details);
   }
@@ -320,7 +294,7 @@ function singleCard({game, state, previous}, day) {
     const next = nextScheduledDay(game, day);
     gameLogo.append(element("span", "next-date", "Next " + displayDate(next)));
   } else {
-    content.append(singleResult(game, state.draw, true, previous, day));
+    content.append(singleResult(game, state.draw, true));
   }
   content.append(singleResult(game, previous, false));
   card.append(gameLogo, content);
