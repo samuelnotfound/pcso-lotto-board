@@ -10,17 +10,20 @@ const archiveChecks = new Map();
 const archiveGame = Object.fromEntries(Object.entries(SOURCE_GAMES).map(([key, code]) => [code, key]));
 const font = '"Barlow Semi Condensed", Arial, sans-serif';
 const ink = "#32134c";
+// Put Swertres above EZ2 on posters without changing the board or entry menu.
+const posterGames = [gameByCode.get("3DL"), gameByCode.get("2DL"),
+  ...GAMES.filter(game => game.code !== "2DL" && game.code !== "3DL")];
 let imagesReady = false;
 
 function selected(name) {
   return document.querySelector('input[name="' + name + '"]:checked').value;
 }
 
-function selection() {
+function selection(schedule = GAMES) {
   const day = dateInput.value;
   const slot = selected("draw-time");
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= dateInput.min && day <= dateInput.max;
-  const games = validDate ? GAMES.filter(game => game.slots.includes(slot) && game.days.includes(weekday(day))) : [];
+  const games = validDate ? schedule.filter(game => game.slots.includes(slot) && game.days.includes(weekday(day))) : [];
   return {
     day, slot, validDate,
     rows: games.map(game => {
@@ -203,10 +206,10 @@ function drawTile(x, y, width, height, number) {
 function drawCard({game, draw, conflict}, y, height) {
   const x = 36, width = 1008;
   const radius = Math.min(32, height * .15);
-  const logoWidth = height > 300 ? 258 : 202;
+  const logoWidth = height > 300 ? 258 : 226;
   const split = x + logoWidth;
   const bodyWidth = width - logoWidth;
-  const center = split + bodyWidth / 2;
+  const right = x + width - 26;
   const caption = draw ? resultDetails(draw) : conflict ? "Result under review" : "Awaiting result";
   const stripHeight = caption ? Math.min(84, height * .235) : 0;
   const stripY = y + height - stripHeight;
@@ -241,20 +244,22 @@ function drawCard({game, draw, conflict}, y, height) {
       Math.min(26, orderHeight * .76), ink, {align: "center", centerDigits: true, maxWidth: logoWidth - 42});
   }
 
-  const gap = Math.min(21, Math.max(12, height * .067));
-  const maxWidth = (bodyWidth - 54 - (game.count - 1) * gap) / game.count;
-  const tileHeight = Math.min(233, (height - stripHeight) * .76, maxWidth * 1.08);
-  const tileWidth = Math.min(maxWidth, tileHeight * (game.digits ? 1.03 : 1.14));
+  // Short combinations share the same rightmost columns. Keep the original draw order.
+  const gap = Math.min(21, Math.max(12, height * .065));
+  const columns = Math.max(3, game.count);
+  const maxWidth = (bodyWidth - 52 - (columns - 1) * gap) / columns;
+  const tileHeight = Math.min(height > 300 ? 233 : 146, (height - stripHeight) * .78, maxWidth * 1.05);
+  const tileWidth = Math.min(maxWidth, tileHeight * 1.06);
   const tileY = y + (height - stripHeight - tileHeight) / 2;
-  const numberX = center - (tileWidth * game.count + gap * (game.count - 1)) / 2;
+  const numberX = right - tileWidth * game.count - gap * (game.count - 1);
   for (let i = 0; i < game.count; i++) {
     const number = draw ? String(draw.numbers[i]).padStart(game.digits ? 1 : 2, "0") : null;
     drawTile(numberX + i * (tileWidth + gap), tileY, tileWidth, tileHeight, number);
   }
   if (!caption) return;
-  print(caption, center, stripY + stripHeight / 2, Math.min(39, stripHeight * .68),
+  print(caption, right, stripY + stripHeight / 2, Math.min(39, stripHeight * .68),
     draw ? "#2b1247" : "#604179", {
-      family: '"Segoe UI", Arial, sans-serif', weight: 700, align: "center", centerDigits: true, maxWidth: bodyWidth - 34
+      family: '"Segoe UI", Arial, sans-serif', weight: 700, align: "right", centerDigits: true, maxWidth: bodyWidth - 52
     });
 }
 
@@ -301,7 +306,7 @@ function storyEdges() {
 }
 
 function renderPoster() {
-  const {day, slot, rows, validDate} = selection();
+  const {day, slot, rows, validDate} = selection(posterGames);
   const height = Number(selected("poster-size"));
   const published = rows.filter(row => row.draw).length;
   if (poster.height !== height) poster.height = height;
