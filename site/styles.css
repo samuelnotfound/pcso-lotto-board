@@ -25,6 +25,7 @@
   --inset: calc(var(--day) / .8125);
   --shadow: 0 calc(.5 * var(--unit)) calc(1.1 * var(--unit)) #275fa333;
   --ice: linear-gradient(165deg, #fff, #eaf2ff);
+  --gold-inset: inset 0 0 0 1px #e9a40e99, inset 0 2px 5px #ffed79, inset 0 -3px 6px #ed9b0066;
   font-family: "Segoe UI", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--navy);
@@ -238,7 +239,7 @@ img { object-fit: contain; }
   color: #003473;
   letter-spacing: -.045em;
   background: linear-gradient(165deg, #ffdc46, #ffcc29 52%, #ffb51b);
-  box-shadow: inset 0 2px 2px #fff7af8c, 0 1px 3px #cf8a2033;
+  box-shadow: var(--gold-inset), 0 1px 3px #cf8a2033;
 }
 .previous-date, .last-date {
   background: linear-gradient(145deg, #eaf3ff, #d6e6ff);
@@ -260,14 +261,15 @@ img { object-fit: contain; }
   white-space: nowrap;
 }
 .ball, .number-slot { display: grid; place-items: center; }
-.number-slot, .draw .ball, .single-today .ball {
-  background: linear-gradient(150deg, #e1eeff, #c6dcff);
+.draw .ball, .single-today .ball {
+  background: linear-gradient(155deg, #ffeb78, #ffda32 50%, #ffc318);
   border-radius: var(--tile);
-  box-shadow: inset 0 0 0 1px #9bbff67a, inset 0 2px 5px #2862b61a, 0 2px 3px #22569820;
+  box-shadow: var(--gold-inset), 0 2px 3px #a5671326;
 }
 .number-slot {
-  background: linear-gradient(145deg, #c7d9f4, #dce8fa);
-  box-shadow: inset 0 1px 5px #2255ab38, inset 0 0 0 1px #abc9f3;
+  border-radius: var(--tile);
+  background: linear-gradient(145deg, #fff7d9, #fffdf4);
+  box-shadow: inset 0 0 0 1px #e9b62888, inset 0 2px 6px #f5ba2673, inset 0 -2px 5px #ffdc535c;
 }
 .history-meta {
   display: flex;
