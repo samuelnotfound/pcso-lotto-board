@@ -52,6 +52,10 @@ function print(value, x, y, size, color, options = {}) {
   ctx.fillStyle = color;
   ctx.textAlign = options.align || "left";
   ctx.textBaseline = "middle";
+  if (options.centerDigits) {
+    const metrics = ctx.measureText(value);
+    y += (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+  }
   ctx.fillText(value, x, y, options.maxWidth || 1000);
 }
 
@@ -74,58 +78,142 @@ function resultDetails(draw) {
   return { prize, winners, text: "Prize " + prize + "   ·   Winners " + winners };
 }
 
+// Draw the effects on the canvas so that downloaded and shared PNGs match the preview.
+function gradient(x, y, endX, endY, ...colors) {
+  const fill = ctx.createLinearGradient(x, y, endX, endY);
+  colors.forEach((color, i) => fill.addColorStop(i / (colors.length - 1), color));
+  return fill;
+}
+
+function raisedBox(x, y, width, height, radius, fill, depth, outline) {
+  ctx.save();
+  ctx.shadowColor = "#1b063b52";
+  ctx.shadowBlur = depth * 2;
+  ctx.shadowOffsetY = depth;
+  box(x, y, width, height, radius, fill);
+  ctx.restore();
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function stripes(x, y, width, height, radius) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.transform(1, 0, -.86, 1, 0, 0);
+  ctx.fillStyle = "#22063b33";
+  ctx.fillRect(width * .63, 0, 94, height);
+  ctx.fillStyle = "#da9bff20";
+  ctx.fillRect(width * .63 + 125, 0, 50, height);
+  ctx.restore();
+}
+
+function drawHeader(day, slot) {
+  const ribbon = gradient(45, 25, 850, 180, "#9d47da", "#601d93", "#361457");
+  raisedBox(34, 30, 1012, 128, 34, ribbon, 9, "#edcbff52");
+  stripes(34, 30, 1012, 128, 34);
+  imageIn("pcso", 59, 48, 92, 92);
+  print("LOTTO DRAW RESULTS", 174, 92, 63, "#ffffff", {maxWidth: 537});
+  box(732, 54, 2, 80, 1, "#ffffff55");
+  if (!imageIn("titay", 760, 45, 260, 98)) {
+    print("Titay QuickConnect", 890, 92, 32, "#ffffff", {align: "center", maxWidth: 258});
+  }
+
+  raisedBox(34, 171, 1012, 83, 24, gradient(60, 160, 908, 250, "#542180", "#30134d", "#411763"), 5, "#e7c7ff3f");
+  raisedBox(34, 171, 241, 83, 24, gradient(35, 171, 50, 254, "#f4e0ff", "#d7b2ff", "#bb8bee"), 3, "#f7eaffad");
+  ctx.save();
+  ctx.lineWidth = 4;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = ink;
+  ctx.beginPath();
+  ctx.arc(87, 212, 20, 0, Math.PI * 2);
+  ctx.moveTo(87, 201);
+  ctx.lineTo(87, 212);
+  ctx.lineTo(96, 218);
+  ctx.stroke();
+  ctx.restore();
+  print(slotLabel(slot), 181, 211, 56, ink, {align: "center", maxWidth: 133});
+  print(day ? displayDate(day, true) : "Choose a draw date", 659, 212, 38, "#ffffff", {
+    family: "Arial, sans-serif", weight: 700, align: "center", maxWidth: 712
+  });
+}
+
+function drawTile(x, y, width, height, number) {
+  const radius = Math.min(30, height * .2);
+  const pending = number == null;
+  const fill = pending
+    ? gradient(x, y, x + width * .4, y + height, "#dbcaec", "#f2eafa")
+    : gradient(x, y, x + width * .35, y + height, "#9649d6", "#6926a4", "#431466");
+  if (pending) {
+    box(x, y, width, height, radius, fill);
+    ctx.strokeStyle = "#cdb6e1";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    return;
+  }
+  raisedBox(x, y, width, height, radius, fill, height * .05, "#57158088");
+  ctx.save();
+  ctx.clip();
+  ctx.lineWidth = Math.max(3, height * .045);
+  ctx.strokeStyle = gradient(x, y, x, y + height, "#f4deff87", "#f4deff00", "#1b002b88");
+  ctx.stroke();
+  ctx.shadowColor = "#22073688";
+  ctx.shadowOffsetY = height * .025;
+  ctx.shadowBlur = height * .03;
+  print(number, x + width / 2, y + height / 2, Math.min(height * .91, width * .79),
+    "#ffffff", {align: "center", centerDigits: true, maxWidth: width * .91});
+  ctx.restore();
+}
+
 function drawCard(row, y, height, compact) {
-  const { game, draw, conflict } = row;
-  const x = 54, width = 972;
-  box(x, y, width, height, compact ? 18 : 28, "#ffffff");
-  const logoWidth = compact ? 166 : 250;
+  const {game, draw, conflict} = row;
+  const x = 34, width = 1012;
+  const radius = compact ? 23 : 35;
   const exactOrder = game.max < 42;
-  const orderHeight = exactOrder ? (compact ? 21 : 32) : 0;
-  const logoHeight = compact ? height - 20 - orderHeight : Math.min(139, height * .34) - orderHeight;
-  const logoX = compact ? x + 16 : x + (width - logoWidth) / 2;
-  const logoY = compact ? y + 10 : y + height * .08;
-  if (!imageIn(game.code, logoX, logoY, logoWidth - (compact ? 20 : 0), logoHeight)) {
-    print(game.label, logoX + logoWidth / 2, logoY + logoHeight / 2, 30, ink, {
+  const cardFill = gradient(x, y, x + width * .26, y + height, "#ffffff", "#faf7ff", "#eadcfc");
+  raisedBox(x, y, width, height, radius, cardFill, compact ? 5 : 10, "#f8eeffbf");
+
+  const logoWidth = compact ? 194 : 242;
+  const orderHeight = exactOrder ? (compact ? 24 : 38) : 0;
+  const logoHeight = compact ? Math.min(127, height - 18 - orderHeight) : Math.min(125, height * .28);
+  const logoX = x + (compact ? 0 : (width - logoWidth) / 2);
+  const logoY = y + (compact ? (height - logoHeight - orderHeight) / 2 : height * .044);
+  if (compact) {
+    box(x, y, logoWidth, height, radius, "#ffffff");
+    box(x + logoWidth - radius, y, radius, height, 0, "#ffffff");
+    box(x + logoWidth, y + 8, 2, height - 16, 1, "#d3bce4");
+  }
+  if (!imageIn(game.code, logoX + 9, logoY, logoWidth - 18, logoHeight)) {
+    print(game.label, logoX + logoWidth / 2, logoY + logoHeight / 2, 32, ink, {
       align: "center", maxWidth: logoWidth - 22
     });
   }
   if (exactOrder) {
-    print("In exact order", logoX + (logoWidth - (compact ? 20 : 0)) / 2,
-      logoY + logoHeight + orderHeight / 2, compact ? 19 : 28, "#603c80",
-      { align: "center", maxWidth: logoWidth - 20 });
+    print("In exact order", logoX + logoWidth / 2, logoY + logoHeight + orderHeight / 2,
+      compact ? 20 : 29, "#55316f", {align: "center", maxWidth: logoWidth - 18});
   }
-  const numberAreaX = compact ? x + logoWidth + 16 : x + 30;
-  const numberAreaWidth = compact ? width - logoWidth - 42 : width - 60;
-  const numberAreaY = compact ? y : logoY + logoHeight + orderHeight + 8;
-  const numberAreaHeight = y + height - numberAreaY - (compact ? 0 : height * .06);
-  const count = game.count;
-  const gap = compact ? 12 : 20;
-  const tileWidth = Math.min(compact ? 108 : 222, (numberAreaWidth - (count - 1) * gap) / count);
-  const prizeSpace = draw ? (compact ? 28 : 48) : 0;
-  const tileHeight = Math.min(compact ? 84 : 202, numberAreaHeight - prizeSpace - 20, tileWidth * 1.05);
-  const numberX = numberAreaX + (numberAreaWidth - (tileWidth * count + gap * (count - 1))) / 2;
-  const tileY = numberAreaY + (numberAreaHeight - prizeSpace - tileHeight) / 2;
-  for (let i = 0; i < count; i++) {
-    const left = numberX + i * (tileWidth + gap);
-    box(left, tileY, tileWidth, tileHeight, compact ? 12 : 21, draw ? "#ede0ff" : "#e1e1e7");
-    if (draw) {
-      const number = game.digits ? String(draw.numbers[i]) : String(draw.numbers[i]).padStart(2, "0");
-      const size = Math.min(tileHeight * .78, tileWidth * (game.digits ? .9 : .74));
-      print(number, left + tileWidth / 2, tileY + tileHeight / 2, size, ink, {
-        align: "center", maxWidth: tileWidth - 8
-      });
-    }
+
+  const center = x + (width + (compact ? logoWidth : 0)) / 2;
+  const space = width - (compact ? logoWidth + 54 : 100);
+  const top = compact ? y : logoY + logoHeight + orderHeight + 3;
+  const available = y + height - top;
+  const gap = compact ? 12 : 24;
+  const tileWidth = Math.min(compact ? 120 : 238, (space - (game.count - 1) * gap) / game.count);
+  const detailsHeight = compact ? Math.min(46, height * .31) : Math.min(86, available * .29);
+  const tileHeight = Math.min(compact ? 110 : 211, available - detailsHeight - (compact ? 16 : 20), tileWidth);
+  const tileY = top + (available - detailsHeight - tileHeight) / 2;
+  const numberX = center - (tileWidth * game.count + gap * (game.count - 1)) / 2;
+  for (let i = 0; i < game.count; i++) {
+    const number = draw ? String(draw.numbers[i]).padStart(game.digits ? 1 : 2, "0") : null;
+    drawTile(numberX + i * (tileWidth + gap), tileY, tileWidth, tileHeight, number);
   }
-  if (draw) {
-    print(resultDetails(draw).text, numberAreaX + numberAreaWidth / 2,
-      tileY + tileHeight + prizeSpace / 2 + 3,
-      compact ? 25 : 36, "#603c80", { align: "center", maxWidth: numberAreaWidth });
-  } else {
-    // Overlay a neutral label in the empty result area; there are never guessed numbers.
-    const text = conflict ? "Result under review" : "Awaiting result";
-    box(numberAreaX + 8, numberAreaY + numberAreaHeight / 2 - 19, numberAreaWidth - 16, 38, 9, "#f6f4f8");
-    print(text, numberAreaX + numberAreaWidth / 2, numberAreaY + numberAreaHeight / 2, 27, "#62536b", {align: "center"});
-  }
+  const caption = draw ? resultDetails(draw).text : conflict ? "Result under review" : "Awaiting result";
+  const size = compact ? Math.min(32, detailsHeight * .73) : Math.min(43, detailsHeight * .69);
+  print(caption, center, top + available - detailsHeight * .56, size,
+    draw ? ink : "#62437c", {align: "center", maxWidth: space});
 }
 
 function renderPoster() {
@@ -134,38 +222,23 @@ function renderPoster() {
   const published = rows.filter(row => row.draw).length;
   if (poster.height !== height) poster.height = height;
   $("image-size").textContent = "1080 × " + height + " px";
-  const backdrop = ctx.createLinearGradient(0, 0, 1080, height);
-  backdrop.addColorStop(0, "#35164f");
-  backdrop.addColorStop(.56, "#532378");
-  backdrop.addColorStop(1, "#1e1037");
-  ctx.fillStyle = backdrop;
+  ctx.fillStyle = gradient(0, 0, 870, height, "#44176a", "#241136", "#501f75", "#220d36");
   ctx.fillRect(0, 0, 1080, height);
-  ctx.fillStyle = "#ffffff0b";
-  ctx.beginPath();
-  ctx.arc(1090, 96, 338, 0, Math.PI * 2);
-  ctx.arc(-110, height - 76, 310, 0, Math.PI * 2);
-  ctx.fill();
+  stripes(0, 0, 1080, height, 0);
+  drawHeader(validDate ? day : null, slot);
 
-  // Store identity, official game emblem, and draw details.
-  imageIn("titay", 54, 28, 420, 120);
-  imageIn("pcso", 911, 44, 108, 91);
-  print("LOTTO DRAW RESULTS", 54, 195, 64, "#ffffff", { maxWidth: 972 });
-  print(slotLabel(slot), 54, 266, 82, "#e7c5ff", {maxWidth: 310});
-  print(validDate ? displayDate(day, true) : "Choose a draw date", 1026, 269, 32, "#ffffff", {
-    family: "Arial, sans-serif", weight: 700, align: "right", maxWidth: 640
-  });
-  const top = 323;
-  const bottom = height - (published < rows.length ? 80 : 54);
-  const gap = rows.length <= 2 ? 22 : 12;
+  const top = 276;
+  const bottom = height - (published < rows.length ? 68 : 34);
+  const gap = rows.length <= 2 ? 24 : 14;
   const cardHeight = (bottom - top - gap * Math.max(0, rows.length - 1)) / Math.max(1, rows.length);
   if (rows.length) {
     rows.forEach((row, i) => drawCard(row, top + i * (cardHeight + gap), cardHeight, rows.length > 2));
   } else {
-    box(54, top, 972, bottom - top, 24, "#ffffff");
+    box(34, top, 1012, bottom - top, 28, "#faf5ff");
     print("Select a valid draw date", 540, (top + bottom) / 2, 40, ink, {align: "center"});
   }
   if (published < rows.length) {
-    print("RESULTS UPDATE AS DRAWS ARE PUBLISHED", 540, height - 43, 24, "#e9d9ff", {align: "center", maxWidth: 972});
+    print("RESULTS UPDATE AS DRAWS ARE PUBLISHED", 540, height - 34, 25, "#f3e6ff", {align: "center", maxWidth: 972});
   }
 
   const incompleteDetails = rows.some(row => row.draw &&
