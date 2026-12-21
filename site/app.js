@@ -35,6 +35,81 @@ let activePoll = null;
 let nextPollAt = 0;
 let nextHistoryAt = 0;
 let lastCheckedAt = null;
+const MANUAL_KEY = "titay_manual_draws_v1";
+let localDraws = readLocalDraws();
+const showPrize = $("show-prize");
+const showWinners = $("show-winners");
+const displayKey = $("poster") ? "titay_poster_details" : "titay_board_details";
+try {
+  const settings = JSON.parse(localStorage.getItem(displayKey));
+  showPrize.checked = settings?.prize !== false;
+  showWinners.checked = settings?.winners !== false;
+} catch {}
+for (const option of [showPrize, showWinners]) {
+  option.addEventListener("change", () => {
+    try {
+      localStorage.setItem(displayKey, JSON.stringify({prize: showPrize.checked, winners: showWinners.checked}));
+    } catch {}
+    render.lastDaily = render.lastLatest = null;
+    render();
+  });
+}
+const boardOptions = document.querySelector(".board-options");
+if (boardOptions) {
+  document.addEventListener("click", event => {
+    if (!boardOptions.contains(event.target)) boardOptions.open = false;
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") boardOptions.open = false;
+  });
+}
+
+// Keep operator entries separate so polling never promotes them to source data.
+function manualDraws(rows) {
+  const today = dayKey();
+  const oldest = shiftDay(today, -14);
+  const entries = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!validDraw(row, today) || row.date < oldest) continue;
+    const game = gameByCode.get(row.game);
+    if (!game.days.includes(weekday(row.date)) || shiftDay(row.date, 0) !== row.date) continue;
+    const numbers = row.numbers.map(n => String(Number(n)).padStart(game.digits ? 1 : 2, "0"));
+    const jackpot = game.fixedPrize ?? (Number.isFinite(row.jackpot) && row.jackpot > 0 ? row.jackpot : null);
+    const winners = Number.isSafeInteger(row.winners) && row.winners >= 0 ? row.winners : null;
+    entries.set(drawKey(row), {date: row.date, game: game.code, slot: row.slot, numbers, jackpot, winners, manual: true});
+  }
+  return entries;
+}
+function readLocalDraws() {
+  try { return manualDraws(JSON.parse(localStorage.getItem(MANUAL_KEY))); }
+  catch { return new Map(); }
+}
+function setLocalDraw(key, row) {
+  const next = readLocalDraws();
+  if (row) next.set(key, row);
+  else next.delete(key);
+  localStorage.setItem(MANUAL_KEY, JSON.stringify([...next.values()]));
+  localDraws = manualDraws([...next.values()]);
+  render();
+}
+window.addEventListener("storage", event => {
+  if (event.key === MANUAL_KEY || event.key === null) {
+    localDraws = readLocalDraws();
+    render();
+  }
+});
+function knownWinners(draw) {
+  return Number.isInteger(draw?.winners) && !(draw.source === EARLY_SOURCE && draw.winners === 0);
+}
+function supplement(draw, entry) {
+  if (!entry) return draw;
+  if (!draw) return entry;
+  if (!sameNumbers(draw, entry)) return draw;
+  const jackpot = draw.jackpot ?? entry.jackpot;
+  const winners = knownWinners(draw) ? draw.winners : entry.winners;
+  if (jackpot === draw.jackpot && (winners == null || knownWinners(draw))) return draw;
+  return {...draw, jackpot, winners, manual: true, source: "Manual details"};
+}
 
 function dayKey(date = new Date()) {
   const parts = Object.fromEntries(dayFormatter.formatToParts(date).map(p => [p.type, p.value]));
@@ -98,7 +173,8 @@ function rank(draw) {
 }
 function sameNumbers(a,b) {
   const game = gameByCode.get(a.game);
-  return game.max >= 42 ? a.numbers.every(n => b.numbers.includes(n)) : a.numbers.join("|") === b.numbers.join("|");
+  const other = b.numbers.map(Number);
+  return a.numbers.every((n,i) => game.max >= 42 ? other.includes(Number(n)) : Number(n) === other[i]);
 }
 function mergeDraws(incoming) {
   const today = dayKey();
@@ -139,16 +215,24 @@ function digitHistoryNeeded() {
   }));
 }
 function findDraw(game, slot, day) {
-  const exact = data.draws.find(d => d.game === game.code && d.slot === slot && d.date === day);
+  const key = [day, game.code, slot].join("|");
+  if (data.conflicts.some(c => drawKey(c) === key)) return { draw: null, message: "Checking conflicting result" };
+  const source = data.draws.find(d => drawKey(d) === key);
+  const exact = supplement(source, localDraws.get(key));
   if (exact) return { draw: exact, message: "" };
   if (!game.days.includes(weekday(day))) {
     return { draw: null, notScheduled: true, message: day === dayKey() ? "No draw today" : "No draw yesterday" };
   }
-  if (data.conflicts.some(c => c.date === day && c.game === game.code && c.slot === slot)) return { draw: null, message: "Checking conflicting result" };
   if (day === dayKey() && slot > timeFormatter.format(new Date())) {
     return { draw: null, drawAt: Date.parse(day + "T" + slot + ":00+08:00"), message: "Until draw" };
   }
   return { draw: null, message: fetchFailed ? "Result unavailable" : "Awaiting result" };
+}
+function previousResult(game, day) {
+  for (let offset = 1; offset <= 14; offset++) {
+    const previous = findDraw(game, "21:00", shiftDay(day, -offset)).draw;
+    if (previous) return previous;
+  }
 }
 function element(tag, cls, text) {
   const node = document.createElement(tag);
@@ -164,12 +248,23 @@ function countdownText(drawAt, now = Date.now()) {
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(value => String(value).padStart(2, "0")).join(":");
 }
-function drawTimer(drawAt) {
-  const timer = element("strong","draw-countdown",countdownText(drawAt));
-  timer.dataset.drawAt = String(drawAt);
+function cutoffTimer(slot, drawAt) {
+  const cutoff = drawAt - (slot === "21:00" ? 30 : 15) * 60000;
+  const timer = element("strong", "draw-countdown");
+  timer.dataset.cutoff = String(cutoff);
   timer.setAttribute("role", "timer");
-  timer.setAttribute("aria-label", "Time until draw");
+  timer.title = "Cutoff at " + clockFormatter.format(cutoff) + " Philippine time";
+  updateCutoff(timer, Date.now());
   return timer;
+}
+function updateCutoff(timer, now) {
+  const cutoff = Number(timer.dataset.cutoff);
+  const closed = now >= cutoff;
+  const text = closed ? "Closed" : countdownText(cutoff, now);
+  if (timer.textContent === text) return;
+  timer.classList.toggle("closed", closed);
+  timer.textContent = text;
+  timer.setAttribute("aria-label", closed ? "Betting closed" : "Time until betting closes " + text);
 }
 function nextScheduledDay(game, day) {
   for (let offset = 1; offset <= 7; offset++) {
@@ -190,6 +285,10 @@ function logo(game) {
 function numbers(draw, {pendingCount = 0, previous = false} = {}) {
   const row = element("div", "balls " + (draw ? "has-numbers" : "empty"));
   if (draw) {
+    if (draw.manual) {
+      row.classList.add("manual");
+      row.title = "Includes a manual entry while source data is pending";
+    }
     row.setAttribute("aria-label", "Winning numbers " + draw.numbers.join(", "));
     if (draw.source === "Daily Tribune" || draw.source === "GMA News") row.title = draw.source;
     for (const n of draw.numbers) row.append(element("span", previous ? "previous-number" : "ball", n));
@@ -207,19 +306,17 @@ function numbers(draw, {pendingCount = 0, previous = false} = {}) {
 function drawHeading(slot, drawAt) {
   const heading = element("div", "draw-heading");
   heading.append(element("strong", "draw-time", slotLabel(slot)));
-  if (drawAt) heading.append(drawTimer(drawAt));
+  if (drawAt) heading.append(cutoffTimer(slot, drawAt));
   return heading;
 }
 
 function historyDetails(game, draw, sharedPrize) {
   if (!draw) return null;
   const details = element("div", "history-meta");
-  if (draw.jackpot != null && draw.jackpot !== sharedPrize) {
+  if (showPrize.checked && draw.jackpot != null && draw.jackpot !== sharedPrize) {
     details.append(element("span", "history-prize", money(draw.jackpot)));
   }
-  const knownWinners = Number.isInteger(draw.winners) &&
-    !(draw.source === EARLY_SOURCE && draw.winners === 0);
-  if (knownWinners) {
+  if (showWinners.checked && knownWinners(draw)) {
     const count = draw.winners.toLocaleString("en-PH");
     const label = (game.max >= 42 ? " jackpot winner" : " winner") +
       (draw.winners === 1 ? "" : "s");
@@ -236,7 +333,7 @@ function dailyCard(game, previousDay, states) {
   const sharedPrize = states.every(pair => pair.every(({draw}) =>
     draw?.jackpot == null || draw.jackpot === game.fixedPrize
   )) ? game.fixedPrize : null;
-  if (sharedPrize) {
+  if (showPrize.checked && sharedPrize) {
     const label = element("strong", "fixed-prize", money(sharedPrize).replace(/\.00$/, ""));
     gameLogo.insertBefore(label, gameLogo.querySelector(".exact-order"));
   }
@@ -321,7 +418,7 @@ function render() {
   const singles = GAMES.slice(2).map(game => ({
     game,
     state: findDraw(game, game.slots[0], day),
-    previous: data.draws.find(d => d.game === game.code && d.date < day)
+    previous: previousResult(game, day)
   }));
   const latest = JSON.stringify([day, singles]);
   if (latest !== render.lastLatest) {
@@ -329,6 +426,8 @@ function render() {
     const makeCard = entry => singleCard(entry, day);
     const jackpots = singles.slice(2).sort(availableFirst);
     $("digit-games").replaceChildren(...singles.slice(0, 2).sort(availableFirst).map(makeCard));
+    const digit = singles.slice(0, 2).find(entry => !entry.state.notScheduled);
+    $("digit-time").replaceChildren(...(digit ? [drawHeading("21:00", digit.state.drawAt)] : []));
     $("jackpot-time").replaceChildren(drawHeading(jackpots[0].game.slots[0], jackpots[0].state.drawAt));
     $("jackpot-games").replaceChildren(...jackpots.map(makeCard));
     render.lastLatest = latest;
@@ -337,9 +436,10 @@ function render() {
 }
 function updateStatus() {
   const when = lastCheckedAt ? clockFormatter.format(lastCheckedAt) : null;
-  $("status").textContent = when
+  const manual = document.querySelector(".balls.manual") ? "Includes manual results · " : "";
+  $("status").textContent = manual + (when
     ? (fetchFailed ? "Retrying · " : "Auto update · ") + "Checked " + when
-    : fetchFailed ? "Connection interrupted · Retrying…" : "Checking results…";
+    : fetchFailed ? "Connection interrupted · Retrying…" : "Checking results…");
 }
 async function refresh() {
   const now = Date.now();
@@ -402,10 +502,7 @@ function tick() {
     if ($("clock-date")) $("clock-date").textContent = displayDate(day, true);
     render();
   }
-  for (const timer of document.querySelectorAll(".draw-countdown")) {
-    const remaining = countdownText(Number(timer.dataset.drawAt), now.getTime());
-    if (timer.textContent !== remaining) timer.textContent = remaining;
-  }
+  for (const timer of document.querySelectorAll(".draw-countdown")) updateCutoff(timer, now.getTime());
 }
 const fullscreen = $("fullscreen");
 if (fullscreen && !document.fullscreenEnabled && !document.documentElement.webkitRequestFullscreen) fullscreen.hidden = true;
@@ -417,7 +514,14 @@ fullscreen?.addEventListener("click", () => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); refresh(); } });
 window.addEventListener("focus", () => { tick(); refresh(); });
-window.addEventListener("pageshow", () => { tick(); refresh(); });
+window.addEventListener("pageshow", event => {
+  if (event.persisted) {
+    localDraws = readLocalDraws();
+    render();
+  }
+  tick();
+  refresh();
+});
 window.addEventListener("online", () => { tick(); refresh(); });
 try {
   const cached = localStorage.getItem("pcso_results_v1");

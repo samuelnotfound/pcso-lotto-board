@@ -72,10 +72,12 @@ function imageIn(name, x, y, width, height) {
 function resultDetails(draw) {
   const prize = draw.jackpot != null ? money(draw.jackpot) : "Pending";
   // The early feed can use zero as a temporary placeholder.
-  const knownWinners = Number.isInteger(draw.winners) &&
-    !(draw.source === EARLY_SOURCE && draw.winners === 0);
-  const winners = knownWinners ? draw.winners.toLocaleString("en-PH") : "Pending";
-  return { prize, winners, text: "Prize " + prize + "   •   Winners: " + winners };
+  const winners = knownWinners(draw) ? draw.winners.toLocaleString("en-PH") : "Pending";
+  const parts = [];
+  if (showPrize.checked) parts.push("Prize " + prize);
+  if (showWinners.checked) parts.push("Winners: " + winners);
+  if (draw.manual) parts.push("Manual");
+  return parts.join("   •   ");
 }
 
 // Draw the effects on the canvas so that downloaded and shared PNGs match the preview.
@@ -206,7 +208,8 @@ function drawCard({game, draw, conflict}, y, height) {
   const split = x + logoWidth;
   const bodyWidth = width - logoWidth;
   const center = split + bodyWidth / 2;
-  const stripHeight = Math.min(84, height * .235);
+  const caption = draw ? resultDetails(draw) : conflict ? "Result under review" : "Awaiting result";
+  const stripHeight = caption ? Math.min(84, height * .235) : 0;
   const stripY = y + height - stripHeight;
   const fill = gradient(x, y, x + width, y + height, "#fffaff", "#f1e4ff", "#dbc4fa", "#edddff");
   raisedBox(x, y, width, height, radius, fill, 6, "#c497fa");
@@ -215,9 +218,11 @@ function drawCard({game, draw, conflict}, y, height) {
   ctx.beginPath();
   ctx.roundRect(x + 1, y + 1, width - 2, height - 2, radius - 1);
   ctx.clip();
-  ctx.fillStyle = gradient(0, stripY, 0, stripY + stripHeight, "#45157926", "#5e309510", "#8153ad1a");
-  ctx.fillRect(split, stripY, bodyWidth, stripHeight);
-  box(split, stripY, bodyWidth, 1, 0, "#7649aa34");
+  if (caption) {
+    ctx.fillStyle = gradient(0, stripY, 0, stripY + stripHeight, "#45157926", "#5e309510", "#8153ad1a");
+    ctx.fillRect(split, stripY, bodyWidth, stripHeight);
+    box(split, stripY, bodyWidth, 1, 0, "#7649aa34");
+  }
   box(split, y + height * .09, 2, height * .82, 1, "#69409885");
   ctx.restore();
 
@@ -247,7 +252,7 @@ function drawCard({game, draw, conflict}, y, height) {
     const number = draw ? String(draw.numbers[i]).padStart(game.digits ? 1 : 2, "0") : null;
     drawTile(numberX + i * (tileWidth + gap), tileY, tileWidth, tileHeight, number);
   }
-  const caption = draw ? resultDetails(draw).text : conflict ? "Result under review" : "Awaiting result";
+  if (!caption) return;
   print(caption, center, stripY + stripHeight / 2, Math.min(39, stripHeight * .68),
     draw ? "#2b1247" : "#604179", {
       family: '"Segoe UI", Arial, sans-serif', weight: 700, align: "center", centerDigits: true, maxWidth: bodyWidth - 34
@@ -295,25 +300,27 @@ function renderPoster() {
   drawFooter((bottom + height) / 2);
 
   const incompleteDetails = rows.some(row => row.draw &&
-    (row.draw.jackpot == null || resultDetails(row.draw).winners === "Pending"));
+    ((showPrize.checked && row.draw.jackpot == null) || (showWinners.checked && !knownWinners(row.draw))));
   const status = $("draw-status");
   status.className = "status" + (published && published === rows.length ? " ready" : "");
   status.textContent = !validDate ? "Select a draw date within the available history."
     : !published ? "No published numbers available for this draw yet."
     : published === rows.length ? (incompleteDetails
-      ? "All winning numbers available. Some prize or winner details are pending."
+      ? "All winning numbers available. Some details are pending."
       : "All " + published + " results available. Ready to download.")
     : published + " of " + rows.length + " results available. The poster identifies pending draws.";
   saveButton.disabled = shareButton.disabled = !imagesReady || !published;
+  if (rows.some(row => row.draw?.manual)) status.textContent += " Includes manual entries.";
   poster.setAttribute("aria-label", "Lotto results for " + (validDate ? displayDate(day, true) : "selected day") +
     " at " + slotLabel(slot) + ". " + rows.map(({game, draw}) => game.label + ": " +
-      (draw ? draw.numbers.join(" ") + ", " + resultDetails(draw).text : "awaiting result")).join("; "));
+      (draw ? [draw.numbers.join(" "), resultDetails(draw)].filter(Boolean).join(", ") : "awaiting result")).join("; "));
+  document.dispatchEvent(new Event("poster-updated"));
 }
 
 async function loadSelectedHistory(force = false) {
   const {day, rows} = selection();
   if (!day || day === dayKey()) return;
-  const missing = rows.filter(row => !row.draw);
+  const missing = rows.filter(row => !row.draw || row.draw.manual);
   await Promise.allSettled(missing.map(async ({game}) => {
     const now = Date.now();
     const last = archiveChecks.get(game.code);
@@ -353,7 +360,7 @@ dateInput.value = dateInput.max;
 const currentTime = timeFormatter.format(new Date());
 const defaultSlot = ["21:00", "17:00", "14:00"].find(slot => slot <= currentTime) || "14:00";
 document.querySelector('input[name="draw-time"][value="' + defaultSlot + '"]').checked = true;
-for (const input of document.querySelectorAll("input")) input.addEventListener("change", () => {
+for (const input of document.querySelectorAll("#draw-date, .choices input")) input.addEventListener("change", () => {
   renderPoster();
   loadSelectedHistory();
 });

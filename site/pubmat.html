@@ -7,14 +7,15 @@
   <title>Lotto Pubmat Generator | Titay QuickConnect</title>
   <link rel="icon" href="assets/titay-quickconnect.png">
   <link rel="preload" href="assets/barlow-semi-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="pubmat.css?v=plata-5">
-  <script defer src="app.js?v=20261221-bright-today"></script>
-  <script defer src="pubmat.js?v=plata-6"></script>
+  <link rel="stylesheet" href="pubmat.css?v=cutoff-1">
+  <script defer src="app.js?v=cutoff-1"></script>
+  <script defer src="pubmat.js?v=cutoff-1"></script>
+  <script defer src="manual.js?v=cutoff-1"></script>
 </head>
 <body>
   <header class="top">
     <img src="assets/titay-quickconnect.png" alt="Titay QuickConnect Business Center">
-    <a class="back" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7m-7-7h18"/></svg>Lotto board</a>
+    <a class="back" href="./?v=cutoff-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 7 7 7m-7-7h18"/></svg>Lotto board</a>
   </header>
   <main class="workspace">
     <section class="controls" aria-label="Poster settings">
@@ -29,6 +30,27 @@
           <label><input type="radio" name="draw-time" value="21:00"><span>9 PM</span></label>
         </div>
       </fieldset>
+      <details id="manual">
+        <summary>Enter results manually</summary>
+        <form id="entry" autocomplete="off">
+          <p>Fills gaps on your board and poster in this browser only. Published results take priority.</p>
+          <label for="entry-game">Game</label>
+          <select id="entry-game"></select>
+          <p id="entry-note"></p>
+          <div id="entry-fields">
+            <label for="entry-numbers">Winning numbers</label>
+            <input id="entry-numbers" inputmode="numeric" maxlength="32" aria-describedby="number-hint" required>
+            <small id="number-hint"></small>
+            <div class="entry-stats">
+              <label>Prize (₱)<input id="entry-prize" inputmode="decimal" placeholder="Optional" maxlength="18"></label>
+              <label>Winners<input id="entry-winners" inputmode="numeric" placeholder="Optional" maxlength="10"></label>
+            </div>
+            <button class="primary" type="submit" id="entry-save">Save to board &amp; poster</button>
+          </div>
+          <button class="secondary" type="button" id="entry-remove" hidden>Remove manual entry</button>
+          <p id="entry-message" role="status"></p>
+        </form>
+      </details>
       <fieldset>
         <legend>Post size</legend>
         <div class="choices sizes">
@@ -36,6 +58,10 @@
           <label><input type="radio" name="poster-size" value="1080"><span>Square <small>1080 × 1080</small></span></label>
         </div>
       </fieldset>
+      <div class="show-options" role="group" aria-label="Poster details">
+        <label><input id="show-prize" type="checkbox" checked>Show prize</label>
+        <label><input id="show-winners" type="checkbox" checked>Show winners</label>
+      </div>
       <div id="draw-status" class="status" role="status">Loading draw results…</div>
       <button id="download" class="primary" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download PNG</button>
       <button id="share" class="secondary" type="button" hidden>Share image</button>
