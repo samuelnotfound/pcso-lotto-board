@@ -210,6 +210,23 @@ function drawHeading(slot, drawAt) {
   return heading;
 }
 
+function historyDetails(game, draw) {
+  if (!draw) return null;
+  const details = element("div", "history-meta");
+  if (draw.jackpot != null) {
+    details.append(element("span", "history-prize", money(draw.jackpot)));
+  }
+  const knownWinners = Number.isInteger(draw.winners) &&
+    !(draw.source === EARLY_SOURCE && draw.winners === 0);
+  if (knownWinners) {
+    const count = draw.winners.toLocaleString("en-PH");
+    const label = (game.max >= 42 ? " jackpot winner" : " winner") +
+      (draw.winners === 1 ? "" : "s");
+    details.append(element("span", "history-winners", count + label));
+  }
+  return details.children.length ? details : null;
+}
+
 function dailyCard(game, previousDay, states) {
   const card = element("article", "card multiple available-today");
   card.dataset.game = game.code;
@@ -228,6 +245,8 @@ function dailyCard(game, previousDay, states) {
     const past = element("div", "previous-combination");
     past.setAttribute("aria-label", "Yesterday at " + slotLabel(slot));
     past.append(numbers(previous.draw, {previous: true}));
+    const details = historyDetails(game, previous.draw);
+    if (details) past.append(details);
     history.append(past);
   }
   const previousSection = element("div", "previous-section");
@@ -249,7 +268,12 @@ function singleResult(game, draw, current) {
   }
   const result = element("div", current ? "single-current-result" : "last-content");
   result.append(numbers(draw, {pendingCount: current ? game.count : 0}));
-  if (draw?.jackpot != null) result.append(element("span", "prize", money(draw.jackpot)));
+  if (current && draw?.jackpot != null) {
+    result.append(element("span", "prize", money(draw.jackpot)));
+  } else if (!current) {
+    const details = historyDetails(game, draw);
+    if (details) result.append(details);
+  }
   row.append(result);
   return row;
 }
