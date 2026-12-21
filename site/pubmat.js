@@ -65,6 +65,15 @@ function imageIn(name, x, y, width, height) {
   return true;
 }
 
+function resultDetails(draw) {
+  const prize = draw.jackpot != null ? money(draw.jackpot) : "Pending";
+  // The early feed can use zero as a temporary placeholder.
+  const knownWinners = Number.isInteger(draw.winners) &&
+    !(draw.source === EARLY_SOURCE && draw.winners === 0);
+  const winners = knownWinners ? draw.winners.toLocaleString("en-PH") : "Pending";
+  return { prize, winners, text: "Prize " + prize + "   ·   Winners " + winners };
+}
+
 function drawCard(row, y, height, compact) {
   const { game, draw, conflict } = row;
   const x = 54, width = 972;
@@ -83,10 +92,9 @@ function drawCard(row, y, height, compact) {
   const numberAreaY = compact ? y : logoY + logoHeight + 8;
   const numberAreaHeight = y + height - numberAreaY - (compact ? 0 : height * .06);
   const count = game.count;
-  const hasPrize = draw?.jackpot != null;
   const gap = compact ? 12 : 20;
   const tileWidth = Math.min(compact ? 108 : 222, (numberAreaWidth - (count - 1) * gap) / count);
-  const prizeSpace = hasPrize ? (compact ? 25 : 47) : 0;
+  const prizeSpace = draw ? (compact ? 28 : 48) : 0;
   const tileHeight = Math.min(compact ? 84 : 202, numberAreaHeight - prizeSpace - 20, tileWidth * 1.05);
   const numberX = numberAreaX + (numberAreaWidth - (tileWidth * count + gap * (count - 1))) / 2;
   const tileY = numberAreaY + (numberAreaHeight - prizeSpace - tileHeight) / 2;
@@ -101,10 +109,11 @@ function drawCard(row, y, height, compact) {
       });
     }
   }
-  if (hasPrize) {
-    print(money(draw.jackpot), numberAreaX + numberAreaWidth / 2, tileY + tileHeight + prizeSpace / 2 + 3,
-      compact ? 24 : 35, "#603c80", { align: "center", maxWidth: numberAreaWidth });
-  } else if (!draw) {
+  if (draw) {
+    print(resultDetails(draw).text, numberAreaX + numberAreaWidth / 2,
+      tileY + tileHeight + prizeSpace / 2 + 3,
+      compact ? 25 : 36, "#603c80", { align: "center", maxWidth: numberAreaWidth });
+  } else {
     // Overlay a neutral label in the empty result area; there are never guessed numbers.
     const text = conflict ? "Result under review" : "Awaiting result";
     box(numberAreaX + 8, numberAreaY + numberAreaHeight / 2 - 19, numberAreaWidth - 16, 38, 9, "#f6f4f8");
@@ -131,8 +140,7 @@ function renderPoster() {
   ctx.fill();
 
   // Store identity, official game emblem, and draw details.
-  box(54, 36, 420, 107, 18, "#ffffff");
-  imageIn("titay", 71, 44, 386, 91);
+  imageIn("titay", 54, 28, 420, 120);
   imageIn("pcso", 911, 44, 108, 91);
   print("LOTTO DRAW RESULTS", 54, 195, 64, "#ffffff", { maxWidth: 972 });
   print(slotLabel(slot), 54, 266, 82, "#e7c5ff", {maxWidth: 310});
@@ -155,16 +163,20 @@ function renderPoster() {
   print("Source: PCSO / Lotto Tayo", 54, height - (published < rows.length ? 43 : 58), 21, "#d1bce7", {family: "Arial, sans-serif", weight: 500});
   imageIn("responsible", 799, height - 91, 227, 67);
 
+  const incompleteDetails = rows.some(row => row.draw &&
+    (row.draw.jackpot == null || resultDetails(row.draw).winners === "Pending"));
   const status = $("draw-status");
   status.className = "status" + (published && published === rows.length ? " ready" : "");
   status.textContent = !validDate ? "Select a draw date within the available history."
     : !published ? "No published numbers available for this draw yet."
-    : published === rows.length ? "All " + published + " results available. Ready to download."
+    : published === rows.length ? (incompleteDetails
+      ? "All winning numbers available. Some prize or winner details are pending."
+      : "All " + published + " results available. Ready to download.")
     : published + " of " + rows.length + " results available. The poster identifies pending draws.";
   saveButton.disabled = shareButton.disabled = !imagesReady || !published;
   poster.setAttribute("aria-label", "Lotto results for " + (validDate ? displayDate(day, true) : "selected day") +
     " at " + slotLabel(slot) + ". " + rows.map(({game, draw}) => game.label + ": " +
-      (draw ? draw.numbers.join(" ") : "awaiting result")).join("; "));
+      (draw ? draw.numbers.join(" ") + ", " + resultDetails(draw).text : "awaiting result")).join("; "));
 }
 
 async function loadSelectedHistory(force = false) {
