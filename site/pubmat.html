@@ -7,9 +7,9 @@
   <title>Lotto Pubmat Generator | Titay QuickConnect</title>
   <link rel="icon" href="assets/titay-quickconnect.png">
   <link rel="preload" href="assets/barlow-semi-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="pubmat.css?v=cutoff-1">
+  <link rel="stylesheet" href="pubmat.css?v=story-1">
   <script defer src="app.js?v=cutoff-1"></script>
-  <script defer src="pubmat.js?v=cutoff-1"></script>
+  <script defer src="pubmat.js?v=story-1"></script>
   <script defer src="manual.js?v=cutoff-1"></script>
 </head>
 <body>
@@ -54,7 +54,8 @@
       <fieldset>
         <legend>Post size</legend>
         <div class="choices sizes">
-          <label><input type="radio" name="poster-size" value="1350" checked><span>Portrait <small>1080 × 1350</small></span></label>
+          <label><input type="radio" name="poster-size" value="1920" checked><span>Story <small>1080 × 1920</small></span></label>
+          <label><input type="radio" name="poster-size" value="1350"><span>Portrait <small>1080 × 1350</small></span></label>
           <label><input type="radio" name="poster-size" value="1080"><span>Square <small>1080 × 1080</small></span></label>
         </div>
       </fieldset>
@@ -68,8 +69,8 @@
       <button id="reload-results" class="secondary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 16.6.5M20 15a8.5 8.5 0 0 1-16.6-.5"/></svg>Refresh results</button>
     </section>
     <section class="preview" aria-label="Poster preview">
-      <div class="preview-heading"><h2>Preview</h2><span id="image-size">1080 × 1350 px</span></div>
-      <canvas id="poster" width="1080" height="1350" aria-label="Lotto draw results poster"></canvas>
+      <div class="preview-heading"><h2>Preview</h2><span id="image-size">1080 × 1920 px</span></div>
+      <canvas id="poster" width="1080" height="1920" aria-label="Lotto draw results poster"></canvas>
     </section>
   </main>
   <footer><a href="https://lottotayo.ph/">Results by Lotto Tayo</a> · <a href="https://lottomatik.pcso.gov.ph/lotto-results">PCSO results</a></footer>

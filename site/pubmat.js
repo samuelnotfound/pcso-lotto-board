@@ -132,8 +132,7 @@ function lettering(text, x, y, width, size, color, tracking) {
   ctx.restore();
 }
 
-function drawHeader(day, slot, portrait) {
-  const y = portrait ? 36 : 26;
+function drawHeader(day, slot, portrait, y) {
   const h = portrait ? 178 : 146;
   const mid = y + h / 2;
   const banner = gradient(36, y, 935, y + 300, "#6132a6", "#37196c", "#21103f", "#3d1b70");
@@ -277,6 +276,30 @@ function drawFooter(y) {
   }
 }
 
+// Keep only background artwork behind Story profile and reply controls.
+function storyEdges() {
+  for (const bottom of [false, true]) {
+    ctx.save();
+    if (bottom) {
+      ctx.translate(poster.width, poster.height);
+      ctx.rotate(Math.PI);
+    }
+    const glow = ctx.createRadialGradient(170, -120, 0, 170, -120, 650);
+    glow.addColorStop(0, "#8447d68a");
+    glow.addColorStop(1, "#6022ab00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1080, 540);
+    ctx.fillStyle = gradient(0, 0, 0, 320, "#9263eb32", "#7330ca00");
+    ctx.beginPath();
+    ctx.moveTo(0, 100);
+    ctx.bezierCurveTo(400, 300, 670, -45, 1080, 75);
+    ctx.lineTo(1080, 158);
+    ctx.bezierCurveTo(740, 14, 300, 360, 0, 165);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 function renderPoster() {
   const {day, slot, rows, validDate} = selection();
   const height = Number(selected("poster-size"));
@@ -284,11 +307,14 @@ function renderPoster() {
   if (poster.height !== height) poster.height = height;
   $("image-size").textContent = "1080 × " + height + " px";
   const portrait = height > 1080;
+  const story = height === 1920;
+  poster.closest(".preview").classList.toggle("story", story);
   ctx.fillStyle = gradient(0, 0, 620, height, "#21103e", "#130925", "#2c1150", "#140a2a");
   ctx.fillRect(0, 0, 1080, height);
   reflections(0, 0, 1080, height, 0, .06);
-  const top = drawHeader(validDate ? day : null, slot, portrait);
-  const bottom = height - (portrait ? 64 : 54);
+  if (story) storyEdges();
+  const top = drawHeader(validDate ? day : null, slot, portrait, story ? 250 : portrait ? 36 : 26);
+  const bottom = height - (story ? 310 : portrait ? 64 : 54);
   const gap = rows.length <= 2 ? 24 : portrait ? 18 : 13;
   const cardHeight = (bottom - top - gap * Math.max(0, rows.length - 1)) / Math.max(1, rows.length);
   if (rows.length) {
@@ -297,7 +323,7 @@ function renderPoster() {
     box(36, top, 1008, bottom - top, 28, "#faf5ff");
     print("Select a valid draw date", 540, (top + bottom) / 2, 40, ink, {align: "center"});
   }
-  drawFooter((bottom + height) / 2);
+  drawFooter(story ? bottom + 62 : (bottom + height) / 2);
 
   const incompleteDetails = rows.some(row => row.draw &&
     ((showPrize.checked && row.draw.jackpot == null) || (showWinners.checked && !knownWinners(row.draw))));
@@ -339,7 +365,8 @@ function posterFile() {
   const {day, slot} = selection();
   const base64 = poster.toDataURL("image/png").split(",")[1];
   const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  return new File([bytes], "Titay-Lotto-" + day + "-" + slotLabel(slot).replace(" ", "") + ".png", {
+  const suffix = poster.height === 1920 ? "-Story" : "";
+  return new File([bytes], "Titay-Lotto-" + day + "-" + slotLabel(slot).replace(" ", "") + suffix + ".png", {
     type: "image/png"
   });
 }
