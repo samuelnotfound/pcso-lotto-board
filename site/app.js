@@ -171,7 +171,7 @@ function currentPrize(game, draw, previous, day) {
   while (!game.days.includes(weekday(expected))) expected = shiftDay(expected, -1);
   if (previous.date !== expected) return null;
   const starting = previous.winners === 0 ? Math.max(game.minimum, previous.jackpot) : game.minimum;
-  return { text: "Starts at " + money(starting), starting: true };
+  return { text: money(starting), starting: true };
 }
 function countdownText(drawAt, now = Date.now()) {
   const seconds = Math.max(0, Math.ceil((drawAt - now) / 1000));
@@ -246,7 +246,7 @@ function dailyCard(game, previousDay, states) {
   const card = element("article", "card multiple available-today");
   card.dataset.game = game.code;
   const gameLogo = logo(game);
-  gameLogo.append(element("strong", "available-label", "Today"));
+  gameLogo.append(element("strong", "available-label", "TODAY"));
   const grid = element("div", "today-draws");
   const history = element("div", "previous-draws");
   for (const [index, slot] of game.slots.entries()) {
@@ -276,7 +276,7 @@ function dailyCard(game, previousDay, states) {
 function singleResult(game, draw, current, previous, day) {
   const row = element("div", current ? "single-today" : "single-history");
   if (current) {
-    row.append(element("strong", "available-label", "Today"));
+    row.append(element("strong", "available-label", "TODAY"));
   } else {
     const date = element("div", "last-date");
     date.append(element("span", "", "Last draw"), element("strong", "", draw ? displayDate(draw.date) : ""));
@@ -286,7 +286,14 @@ function singleResult(game, draw, current, previous, day) {
   result.append(numbers(draw, {pendingCount: current ? game.count : 0}));
   if (current) {
     const prize = currentPrize(game, draw, previous, day);
-    if (prize) result.append(element("span", "prize" + (prize.starting ? " starting-prize" : ""), prize.text));
+    if (prize) {
+      const label = element("span", "prize" + (prize.starting ? " starting-prize" : ""), prize.text);
+      if (prize.starting) {
+        label.title = "Starting jackpot for today's draw";
+        label.setAttribute("aria-label", "Starting jackpot " + prize.text);
+      }
+      result.append(label);
+    }
   } else {
     const details = historyDetails(game, draw);
     if (details) result.append(details);

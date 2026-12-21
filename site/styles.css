@@ -173,26 +173,31 @@ img { display: block; object-fit: contain; }
 }
 /* The schedule controls the tint. Keep previous draws on a neutral surface. */
 .available-today {
-  --today-bg: #d6f5e9;
-  --today-ink: #066449;
+  --today-bg: #73e5a6;
+  --today-ink: #064f37;
   background: var(--today-bg);
 }
 .available-today[data-game="3DL"],
-.available-today[data-game="SL49"] { --today-bg: #d9edff; --today-ink: #1258a0; }
+.available-today[data-game="SL49"] { --today-bg: #75c9ff; --today-ink: #104881; }
 .digits .available-today,
-.available-today[data-game="UL58"] { --today-bg: #e9e2ff; --today-ink: #5b379d; }
+.available-today[data-game="UL58"] { --today-bg: #c5a1ff; --today-ink: #47207f; }
 .available-today[data-game="LOTTO42"],
-.available-today[data-game="ML45"] { --today-bg: #ffe4d6; --today-ink: #a33712; }
+.available-today[data-game="ML45"] { --today-bg: #ffbb79; --today-ink: #86330e; }
 .available-label {
   color: white;
   background: var(--today-ink);
-  font-size: clamp(13px, 1.1vw, 30px);
-  font-weight: 750;
-  line-height: 1.4;
-  padding: 0 .7em;
-  border-radius: 5px;
+  font-family: var(--display);
+  font-size: clamp(15px, 1.6vw, 36px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .035em;
+  text-align: center;
+  width: min(90%, 4.8em);
+  padding: .12em .15em;
+  border-radius: 4px;
   justify-self: center;
 }
+.available-today .exact-order { color: #11233c; }
 .balls {
   display: flex;
   align-items: center;
@@ -221,7 +226,8 @@ img { display: block; object-fit: contain; }
   line-height: 1.25;
   white-space: nowrap;
 }
-.starting-prize { color: #a0182c; font-weight: 750; }
+.available-today .prize { color: #13283e; font-weight: 750; }
+.available-today .starting-prize { color: #78122a; font-weight: 800; }
 .history-meta {
   display: flex;
   flex-wrap: wrap;
@@ -239,7 +245,7 @@ img { display: block; object-fit: contain; }
 
 /* Time columns stay aligned across both days and both games. */
 .multiple { grid-template-rows: minmax(0, 2.18fr) minmax(0, 1fr); }
-.multiple .logo-box img { height: clamp(33px, 6.5vh, 98px); }
+.multiple .logo-box img { height: clamp(30px, 6vh, 90px); }
 .draw, .previous-combination { border-left: 1px solid var(--line); }
 .draw { padding: 0 .6vw; gap: 3px; }
 .draw .balls { font-size: min(3.95vw, 7.25vh); width: 100%; }
@@ -311,7 +317,8 @@ footer a:hover { text-decoration: underline; }
   .clock-date { font-size: 2vh; }
   .clock-time { font-size: 3vh; }
   .section-title { font-size: 2.6vh; }
-  .available-label, .previous-date, .last-date { font-size: 1.9vh; }
+  .available-label { font-size: 2.5vh; }
+  .previous-date, .last-date { font-size: 1.9vh; }
   .available-today .prize { font-size: 1.5vh; }
 }
 @media (min-width: 900px) and (max-height: 639px) {
@@ -319,7 +326,8 @@ footer a:hover { text-decoration: underline; }
   .masthead { padding-block: 5px; }
   .brand-title { font-size: 30px; }
   .emblem { width: 44px; }
-  .clock-date, .available-label { font-size: 12px; }
+  .clock-date { font-size: 12px; }
+  .available-label { font-size: 14px; }
   .clock-time { font-size: 18px; }
   .section-title { font-size: 15px; }
   .daily h2 { font-size: 13px; }
@@ -343,7 +351,7 @@ footer a:hover { text-decoration: underline; }
   .multiple { grid-template-rows: auto auto; }
   .multiple .logo-box { padding-block: 10px; }
   .multiple .logo-box img { height: clamp(31px, 8vw, 60px); }
-  .available-label { font-size: 14px; }
+  .available-label { font-size: 16px; }
   .draw { padding: 6px 1vw; }
   .draw .balls { font-size: clamp(26px, 7.4vw, 64px); }
   .previous-section { min-height: 54px; }
@@ -372,7 +380,7 @@ footer a:hover { text-decoration: underline; }
   .previous-section, .single-game { min-height: 0; }
   .previous-combination .balls { font-size: 2.05vh; }
   .previous-date, .last-date { font-size: 1.15vh; }
-  .available-label { font-size: 1.23vh; }
+  .available-label { font-size: 1.55vh; }
   .single-game .logo-box img { height: 5vh; }
   .digits .single-game .logo-box img { height: 3.8vh; }
   .single-history .balls { font-size: min(2.65vh, 4vw); }
@@ -398,7 +406,7 @@ footer a:hover { text-decoration: underline; }
   .section-title { font-size: 16px; padding-inline: 12px; }
   .draw-countdown { font-size: 11px; }
   .multiple .logo-box { padding-block: 7px; }
-  .available-label { font-size: 12px; padding: 0 .45em; }
+  .available-label { font-size: 14px; padding: .1em .1em; }
   .exact-order { font-size: 9px; }
   .draw .balls { gap: .2em; }
   .multiple .prize { font-size: 10px; }
