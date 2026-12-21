@@ -225,10 +225,10 @@ function drawHeading(slot, drawAt) {
   return heading;
 }
 
-function historyDetails(game, draw) {
+function historyDetails(game, draw, sharedPrize) {
   if (!draw) return null;
   const details = element("div", "history-meta");
-  if (draw.jackpot != null) {
+  if (draw.jackpot != null && draw.jackpot !== sharedPrize) {
     details.append(element("span", "history-prize", money(draw.jackpot)));
   }
   const knownWinners = Number.isInteger(draw.winners) &&
@@ -246,7 +246,15 @@ function dailyCard(game, previousDay, states) {
   const card = element("article", "card multiple available-today");
   card.dataset.game = game.code;
   const gameLogo = logo(game);
-  gameLogo.append(element("strong", "available-label", "TODAY"));
+  // Group the fixed prize only when all the reported amounts agree.
+  const sharedPrize = states.every(pair => pair.every(({draw}) =>
+    draw?.jackpot == null || draw.jackpot === game.fixedPrize
+  )) ? game.fixedPrize : null;
+  if (sharedPrize) {
+    const label = element("strong", "fixed-prize", money(sharedPrize).replace(/\.00$/, ""));
+    gameLogo.insertBefore(label, gameLogo.querySelector(".exact-order"));
+  }
+  const todayLabel = element("strong", "available-label", "TODAY");
   const grid = element("div", "today-draws");
   const history = element("div", "previous-draws");
   for (const [index, slot] of game.slots.entries()) {
@@ -254,14 +262,14 @@ function dailyCard(game, previousDay, states) {
     const column = element("div", "draw");
     column.setAttribute("aria-label", "Today at " + slotLabel(slot));
     column.append(numbers(state.draw, {pendingCount: game.count}));
-    const prize = currentPrize(game, state.draw, null, dayKey());
+    const prize = !sharedPrize && currentPrize(game, state.draw, null, dayKey());
     if (prize) column.append(element("span", "prize", prize.text));
     grid.append(column);
 
     const past = element("div", "previous-combination");
     past.setAttribute("aria-label", "Yesterday at " + slotLabel(slot));
     past.append(numbers(previous.draw, {previous: true}));
-    const details = historyDetails(game, previous.draw);
+    const details = historyDetails(game, previous.draw, sharedPrize);
     if (details) past.append(details);
     history.append(past);
   }
@@ -269,7 +277,7 @@ function dailyCard(game, previousDay, states) {
   const previousHeading = element("div", "previous-date");
   previousHeading.append(element("strong", "", "Yesterday"), element("span", "", displayDate(previousDay)));
   previousSection.append(previousHeading, history);
-  card.append(gameLogo, grid, previousSection);
+  card.append(gameLogo, todayLabel, grid, previousSection);
   return card;
 }
 

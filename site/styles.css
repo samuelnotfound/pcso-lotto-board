@@ -8,21 +8,24 @@
 
 :root {
   color-scheme: light;
-  --blue: #153a8a;
-  --navy: #0a255c;
-  --gold: #f5c447;
-  --ink: #111c32;
-  --muted: #526585;
-  --line: #d9dfe8;
-  --history: #f4f6f9;
+  --blue: #113b89;
+  --navy: #0a1e3d;
+  --gold: #ffd436;
+  --ink: #101d34;
+  --muted: #485971;
+  --line: #d2dae4;
+  --history: #eff3f8;
   --display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --gutter: clamp(10px, 1.1vw, 26px);
-  --label-column: 21%;
+  --label-column: 20%;
+  --day-column: 15%;
+  /* Day column as a share of the space after the 20% logo. */
+  --day-inset: calc(var(--day-column) * 1.25);
   --title-height: clamp(42px, 6.1vh, 82px);
   font-family: "Segoe UI", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #e9edf2;
+  background: white;
 }
 * { box-sizing: border-box; }
 body, h1, h2 { margin: 0; }
@@ -39,24 +42,28 @@ img { display: block; object-fit: contain; }
 .masthead {
   display: flex;
   align-items: center;
-  gap: clamp(16px, 2vw, 48px);
-  background: var(--gold);
+  gap: clamp(12px, 1.8vw, 48px);
+  background: white;
   padding: clamp(7px, 1vh, 16px) calc(1.4 * var(--gutter));
-  border-bottom: 1px solid #ebbb30;
 }
 .brand, .campaigns { display: flex; align-items: center; }
 .brand { gap: .7em; margin-right: auto; color: var(--blue); }
 .emblem { width: clamp(52px, 8.2vh, 116px); }
-.brand-title { display: grid; font-size: clamp(36px, 5.8vh, 84px); line-height: .95; }
-.brand-title strong { font-weight: 900; letter-spacing: .05em; }
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  font: 800 clamp(36px, 6.6vh, 84px)/1 var(--display);
+}
+.brand-title strong { font-weight: 800; }
 .brand-title span {
   text-align: center;
   color: white;
   background: #c80e30;
-  font-size: .4em;
+  font-size: .62em;
   font-weight: 800;
-  letter-spacing: .045em;
-  line-height: 1.4;
+  letter-spacing: .015em;
+  line-height: 1.2;
   padding-inline: .3em;
 }
 .campaigns { gap: 1.5vw; }
@@ -64,15 +71,14 @@ img { display: block; object-fit: contain; }
 .responsible { height: clamp(44px, 7.3vh, 102px); }
 .clock-panel {
   text-align: center;
-  border-radius: 7px;
-  overflow: hidden;
-  color: white;
-  background: var(--blue);
+  color: var(--navy);
   white-space: nowrap;
-  min-width: 19vw;
+  min-width: 18vw;
+  border-left: 1px solid var(--line);
+  padding-left: 1.6vw;
 }
-.clock-date { background: var(--navy); font-size: clamp(15px, 1.32vw, 34px); font-weight: 700; padding: .21em .85em; }
-.clock-time { display: block; color: #ffdc58; font: 800 clamp(20px, 1.9vw, 54px)/1.34 var(--display); letter-spacing: .025em; }
+.clock-date { font-size: clamp(15px, 1.32vw, 34px); font-weight: 700; }
+.clock-time { display: block; color: var(--blue); font: 800 clamp(20px, 2.15vw, 54px)/1.1 var(--display); letter-spacing: .025em; }
 #fullscreen {
   width: 36px;
   height: 36px;
@@ -101,20 +107,18 @@ img { display: block; object-fit: contain; }
 .board {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   /* Line up the two digit games with the last two jackpot rows. */
   grid-template-rows: minmax(0, 1fr) calc(40% + .6 * var(--title-height));
-  gap: var(--gutter);
-  padding: var(--gutter) var(--gutter) 0;
+  column-gap: 1px;
+  background: var(--line);
 }
 .panel {
   display: grid;
   grid-template-rows: var(--title-height) minmax(0, 1fr);
   background: white;
   min-width: 0;
-  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 3px #19386619;
 }
 .jackpots { grid-area: 1 / 2 / 3 / 3; }
 .section-title {
@@ -122,15 +126,18 @@ img { display: block; object-fit: contain; }
   justify-content: space-between;
   align-items: center;
   color: white;
-  background: var(--blue);
+  background: var(--navy);
+  font-family: var(--display);
+  text-transform: uppercase;
+  letter-spacing: .035em;
   padding: 0 1.45vw;
   font-size: clamp(17px, 1.48vw, 42px);
-  font-weight: 700;
+  font-weight: 800;
 }
 .section-title h2 { font-size: inherit; line-height: 1.05; font-weight: 700; }
 .daily .section-title, .multiple, .previous-section {
   display: grid;
-  grid-template-columns: var(--label-column) minmax(0, 1fr);
+  grid-template-columns: calc(var(--label-column) + var(--day-column)) minmax(0, 1fr);
   text-align: center;
   padding: 0;
 }
@@ -145,7 +152,9 @@ img { display: block; object-fit: contain; }
 .draw-times .draw-heading { border-left: 1px solid #ffffff35; }
 .draw-time { font-weight: 700; white-space: nowrap; }
 .draw-countdown {
-  color: #ffdf74;
+  color: #cddbf1;
+  font-family: "Segoe UI", Arial, sans-serif;
+  text-transform: none;
   font-size: .7em;
   font-weight: 600;
   white-space: nowrap;
@@ -154,7 +163,7 @@ img { display: block; object-fit: contain; }
 .draw-countdown::before { content: "in "; }
 .daily-games, .digit-games, .jackpot-games { display: grid; grid-auto-rows: minmax(0, 1fr); }
 .card { min-width: 0; }
-.card + .card { border-top: 1px solid #c5d3e7; }
+.card + .card { border-top: 1px solid var(--line); }
 .logo-box, .draw, .previous-combination, .last-date, .previous-date, .single-current-result, .last-content {
   display: flex;
   align-items: center;
@@ -162,7 +171,7 @@ img { display: block; object-fit: contain; }
   flex-direction: column;
   min-width: 0;
 }
-.logo-box { gap: clamp(3px, .55vh, 8px); }
+.logo-box { background: white; gap: clamp(3px, .55vh, 8px); }
 .logo-box img { width: 80%; height: clamp(42px, 8vh, 120px); }
 .exact-order {
   color: #354966;
@@ -171,25 +180,16 @@ img { display: block; object-fit: contain; }
   line-height: 1;
   white-space: nowrap;
 }
-/* Use one schedule highlight throughout the PCSO-inspired board. */
-.available-today {
-  background: #f8d05c;
-}
+/* Keep logos on white. Only today's results get the broadcast color. */
+.available-today { background: var(--blue); }
 .available-label {
-  color: white;
-  background: var(--navy);
-  font-family: var(--display);
-  font-size: clamp(15px, 1.6vw, 36px);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: .035em;
+  color: var(--gold);
+  font: 800 clamp(15px, 1.6vw, 36px)/1.18 var(--display);
+  letter-spacing: .04em;
   text-align: center;
-  width: min(90%, 4.8em);
-  padding: .12em .15em;
-  border-radius: 4px;
-  justify-self: center;
 }
-.available-today .exact-order { color: #11233c; }
+.multiple .available-label { align-self: center; }
+.fixed-prize { color: var(--navy); font: 800 clamp(15px, 1.55vw, 36px)/1 var(--display); }
 .balls {
   display: flex;
   align-items: center;
@@ -197,29 +197,25 @@ img { display: block; object-fit: contain; }
   gap: .34em;
   line-height: 1;
   white-space: nowrap;
-  color: #080d17;
+  color: white;
   font-family: var(--display);
   font-weight: 800;
 }
 .number-slot {
   align-self: center;
   justify-self: center;
-  width: 1.04em;
-  height: .95em;
+  width: .9em;
+  height: .7em;
   background: #d9dde3;
-  border: 1px solid #929ca9;
-  border-radius: .15em;
+  border-radius: .07em;
+  opacity: .39;
 }
-.card[data-game="3DL"] .number-slot { width: .66em; }
+.card[data-game="3DL"] .number-slot { width: .56em; }
 .prize {
-  color: var(--muted);
-  font-size: clamp(12px, 1.02vw, 28px);
+  color: white;
   font-weight: 600;
-  line-height: 1.25;
   white-space: nowrap;
 }
-.available-today .prize { color: #13283e; font-weight: 750; }
-.available-today .starting-prize { color: #78122a; font-weight: 800; }
 .history-meta {
   display: flex;
   flex-wrap: wrap;
@@ -230,19 +226,23 @@ img { display: block; object-fit: contain; }
   line-height: 1.15;
   font-weight: 650;
   max-width: 100%;
-  color: #253750;
+  color: var(--muted);
 }
-.history-prize { color: #aa182f; white-space: nowrap; }
+.history-prize { white-space: nowrap; }
 .history-winners { white-space: nowrap; }
 
 /* Time columns stay aligned across both days and both games. */
-.multiple { grid-template-rows: minmax(0, 2.18fr) minmax(0, 1fr); }
-.multiple .logo-box img { height: clamp(30px, 6vh, 90px); }
-.draw, .previous-combination { border-left: 1px solid var(--line); }
+.multiple {
+  grid-template-columns: var(--label-column) var(--day-column) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.8fr) minmax(0, 1fr);
+}
+.multiple .logo-box { grid-row: 1 / 3; border-right: 1px solid var(--line); }
+.multiple .logo-box img { height: clamp(35px, 8vh, 110px); }
+.previous-combination { border-left: 1px solid var(--line); }
+.draw { border-left: 1px solid #ffffff35; }
 .draw { padding: 0 .6vw; gap: 3px; }
-.draw .balls { font-size: min(3.95vw, 7.25vh); width: 100%; }
-.draw .balls.has-numbers { background: #fffdf5; border-radius: 5px; padding: .065em 0 .105em; }
-.previous-section { grid-column: 1 / -1; background: var(--history); border-top: 1px solid var(--line); }
+.draw .balls { font-size: min(3.75vw, 7.25vh); width: 100%; gap: .25em; }
+.previous-section { grid-column: 2 / -1; grid-template-columns: var(--day-inset) minmax(0, 1fr); background: var(--history); border-top: 1px solid var(--line); }
 .previous-combination .balls { font-size: min(2vw, 3.6vh); color: #203a64; gap: .48em; }
 .previous-date, .last-date { color: var(--muted); font-size: clamp(12px, 1.04vw, 30px); font-weight: 600; line-height: 1.18; }
 .previous-date strong, .last-date strong { color: var(--navy); font-size: 1.13em; font-weight: 700; }
@@ -253,7 +253,7 @@ img { display: block; object-fit: contain; }
 .single-game.available-today .single-game-content { grid-template-rows: 1fr 1fr; }
 .single-today, .single-history {
   display: grid;
-  grid-template-columns: 22% minmax(0, 1fr);
+  grid-template-columns: var(--day-inset) minmax(0, 1fr);
   align-items: center;
   min-width: 0;
 }
@@ -265,7 +265,7 @@ img { display: block; object-fit: contain; }
 .single-current-result, .last-content { padding-inline: .65vw; }
 .available-today .single-history { background: var(--history); border-top: 1px solid var(--line); }
 .available-today .single-history .balls { color: #203a64; font-size: min(1.85vw, 3.3vh); }
-.single-game.available-today .balls {
+.single-game .balls {
   display: grid;
   grid-template-columns: repeat(var(--number-count), minmax(0, 1fr));
   text-align: center;
@@ -273,14 +273,15 @@ img { display: block; object-fit: contain; }
   padding-inline: 3%;
   gap: 0;
 }
-.digits .single-game.available-today .balls { padding-inline: 15%; }
-.single-game .number-slot { width: 76%; max-width: 1.15em; }
-.single-today .balls { font-size: min(2.8vw, 4.5vh); }
-.single-today .balls.has-numbers { background: #fffdf5; border-radius: 5px; padding-bottom: .07em; }
+.digits .single-game .balls { padding-inline: 15%; }
+.single-game .number-slot { width: 72%; max-width: 1em; }
+.single-current-result .empty { margin-bottom: .12em; }
+.single-today .balls { font-size: min(2.9vw, 4.7vh); }
 .available-today .prize { font-size: clamp(10px, min(1vw, 1.7vh), 28px); line-height: 1.14; }
 footer {
   display: flex;
   align-items: center;
+  border-top: 1px solid var(--line);
   gap: 1.6em;
   padding: .65em var(--gutter);
   color: #415675;
@@ -301,8 +302,10 @@ footer a:hover { text-decoration: underline; }
   .brand-title { font-size: 4.5vw; }
   .suki { max-height: 5vw; }
   .responsible { max-height: 6vw; }
-  .draw-times .draw-heading { flex-direction: column; gap: 0; }
   .logo-box img { max-height: 6vw; }
+}
+@media (min-width: 900px) and (max-width: 1140px), (min-width: 900px) and (max-aspect-ratio: 3/2) {
+  .draw-times .draw-heading { flex-direction: column; gap: 0; line-height: 1.1; }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 19/10) {
   :root { --title-height: 5.8vh; --gutter: 1.3vh; }
@@ -320,6 +323,7 @@ footer a:hover { text-decoration: underline; }
   .emblem { width: 44px; }
   .clock-date { font-size: 12px; }
   .available-label { font-size: 14px; }
+  .multiple .logo-box img { height: 7vh; }
   .clock-time { font-size: 18px; }
   .section-title { font-size: 15px; }
   .daily h2 { font-size: 13px; }
@@ -334,22 +338,23 @@ footer a:hover { text-decoration: underline; }
   .panel { grid-template-rows: var(--title-height) auto; }
   .masthead { padding: 10px 14px; gap: 12px; }
   .emblem { width: 49px; }
-  .brand-title { font-size: 34px; }
+  .brand-title { font-size: min(34px, 4.1vw); white-space: nowrap; }
   .suki { height: 38px; }
   .responsible { height: 43px; }
   .clock-date { font-size: 14px; }
   .clock-time { font-size: 20px; }
   .section-title { padding-inline: 18px; font-size: 18px; }
   .multiple { grid-template-rows: auto auto; }
-  .multiple .logo-box { padding-block: 10px; }
+  .multiple .logo-box { padding-block: 7px; gap: 4px; }
   .multiple .logo-box img { height: clamp(31px, 8vw, 60px); }
   .available-label { font-size: 16px; }
   .draw { padding: 6px 1vw; }
-  .draw .balls { font-size: clamp(26px, 7.4vw, 64px); }
+  .draw .balls { font-size: min(7.4vw, 64px); }
   .previous-section { min-height: 54px; }
   .previous-combination .balls { font-size: clamp(17px, 3.9vw, 29px); }
   .previous-date, .last-date { font-size: 14px; }
   .single-game { min-height: 120px; }
+  .today-draws { min-height: 78px; }
   .logo-box img { height: clamp(40px, 10vw, 74px); }
   .single-history .balls { font-size: clamp(19px, 4.7vw, 38px); }
   .available-today .single-history .balls { font-size: clamp(16px, 4vw, 30px); }
@@ -362,14 +367,14 @@ footer a:hover { text-decoration: underline; }
   body { height: 100vh; height: 100dvh; }
   .board { min-height: 0; grid-template-rows: 2.7fr 2fr 4.5fr; }
   .panel { grid-template-rows: var(--title-height) minmax(0, 1fr); }
-  .section-title { font-size: 1.65vh; }
-  .draw-times .draw-heading { flex-direction: row; gap: .35em; }
-  .multiple { grid-template-rows: 2fr 1fr; }
-  .multiple .logo-box { padding-block: 0; }
-  .multiple .logo-box img { height: 4vh; }
+  .section-title { font-size: min(1.65vh, 3vw); }
+  .draw-times .draw-heading { flex-direction: column; gap: 0; line-height: 1.1; }
+  .multiple { grid-template-rows: 1.75fr 1fr; }
+  .multiple .logo-box { padding: 0; gap: .5vh; }
+  .multiple .logo-box img { height: 5.2vh; }
   .draw { padding-block: 0; }
-  .draw .balls { font-size: 4vh; }
-  .previous-section, .single-game { min-height: 0; }
+  .draw .balls { font-size: min(4vh, 7.4vw); }
+  .today-draws, .previous-section, .single-game { min-height: 0; }
   .previous-combination .balls { font-size: 2.05vh; }
   .previous-date, .last-date { font-size: 1.15vh; }
   .available-label { font-size: 1.55vh; }
@@ -384,7 +389,8 @@ footer a:hover { text-decoration: underline; }
   :root { --gutter: 8px; --label-column: 23%; --title-height: 46px; }
   .masthead { flex-wrap: wrap; gap: 8px; padding: 9px 10px; }
   .brand { gap: 5px; }
-  .brand-title { font-size: clamp(23px, 6.3vw, 34px); }
+  .clock-panel { border: 0; padding: 0; }
+  .brand-title { display: grid; gap: 0; font-size: clamp(23px, 6.3vw, 34px); }
   .emblem { width: clamp(35px, 9.5vw, 50px); }
   .campaigns { order: 1; width: 100%; justify-content: center; gap: 14px; }
   .suki { height: 25px; }
@@ -392,17 +398,24 @@ footer a:hover { text-decoration: underline; }
   .clock-date { font-size: clamp(10px, 2.8vw, 14px); padding-inline: .5em; }
   .clock-time { font-size: clamp(16px, 4.2vw, 21px); }
   #fullscreen { width: 27px; height: 27px; padding: 5px; }
-  .panel { border-radius: 8px; }
+  .brand-title span { font-size: .47em; }
   .daily h2 { font-size: 14px; padding: 0 5px; }
   .draw-times .draw-heading { flex-direction: column; gap: 0; }
   .section-title { font-size: 16px; padding-inline: 12px; }
   .draw-countdown { font-size: 11px; }
-  .multiple .logo-box { padding-block: 7px; }
+  .daily .section-title, .multiple, .previous-section { grid-template-columns: var(--label-column) minmax(0, 1fr); }
+  .multiple { grid-template-rows: auto auto auto; }
+  .multiple .logo-box { grid-row: 1; padding: 6px 0; gap: 3px; border-right: 0; }
+  .multiple .available-label { grid-column: 1; grid-row: 2; }
+  .today-draws { grid-column: 2; grid-row: 1 / 3; }
+  .draw:first-child { border: 0; }
+  .previous-section { grid-column: 1 / -1; }
+  .fixed-prize { font-size: 14px; }
   .available-label { font-size: 14px; padding: .1em .1em; }
   .exact-order { font-size: 9px; }
   .draw .balls { gap: .2em; }
   .multiple .prize { font-size: 10px; }
-  .previous-section { min-height: 58px; }
+  .previous-section { min-height: 50px; }
   .previous-combination .balls { gap: .3em; }
   .previous-combination .history-meta { flex-direction: column; font-size: 10px; }
   .single-history .history-meta { font-size: clamp(10px, 2.6vw, 13px); }
@@ -410,7 +423,7 @@ footer a:hover { text-decoration: underline; }
   .single-game { min-height: 100px; }
   .single-today, .single-history { grid-template-columns: 21% minmax(0, 1fr); }
   .next-date { font-size: clamp(10px, 2.45vw, 12px); }
-  .single-game .balls { gap: .28em; }
+  .single-game .balls { padding-inline: 0; }
   .prize, .available-today .prize { font-size: clamp(10px, 2.6vw, 13px); }
   footer { flex-wrap: wrap; justify-content: space-between; gap: 7px; font-size: 11px; }
   #status { flex-basis: 100%; }
@@ -419,7 +432,7 @@ footer a:hover { text-decoration: underline; }
   .masthead { padding-inline: 6px; gap: 5px; }
   .clock-date { font-size: 9px; }
   .previous-date strong { font-size: 11px; }
-  .single-game .balls { gap: .21em; }
+  .single-game .available-label { font-size: 12px; }
   .single-today .balls { font-size: 6vw; }
   .single-game .next-date { font-size: 9px; }
   .multiple .draw .balls { font-size: 7vw; }
