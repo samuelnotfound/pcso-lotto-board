@@ -11,11 +11,12 @@
   --blue: #073b99;
   --navy: #092967;
   --gold: #ffcf19;
+  --draw-paper: #fff3bf;
   --red: #c80e30;
   --ink: #101d34;
   --muted: #485971;
   --line: #d2dae4;
-  --history: #eff3f8;
+  --history: #f5f7fa;
   --display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --gutter: clamp(10px, 1.1vw, 26px);
   --label-column: 20%;
@@ -181,14 +182,14 @@ img { display: block; object-fit: contain; }
   line-height: 1;
   white-space: nowrap;
 }
-/* Carry the PCSO yellow into scheduled rows, leaving past draws neutral. */
-.available-today { background: var(--gold); }
+/* Reserve full-strength PCSO yellow for the masthead and TODAY column. */
+.available-today { background: var(--draw-paper); }
 .available-label {
   display: grid;
   place-items: center;
   align-self: stretch;
-  background: var(--red);
-  color: white;
+  background: var(--gold);
+  color: var(--navy);
   font: 800 min(2.12vw, 4.4vh)/1 var(--display);
   letter-spacing: .025em;
 }
@@ -211,7 +212,7 @@ img { display: block; object-fit: contain; }
   height: .7em;
   background: #d9dde3;
   border-radius: .07em;
-  border: 1px solid #101d3459;
+  border: 1px solid #101d3433;
 }
 .card[data-game="3DL"] .number-slot { width: .56em; }
 .history-meta {
@@ -237,7 +238,8 @@ img { display: block; object-fit: contain; }
 .multiple .logo-box { grid-row: 1 / 3; border-right: 1px solid var(--line); }
 .multiple .logo-box img { height: clamp(35px, 8vh, 110px); }
 .previous-combination { border-left: 1px solid var(--line); }
-.draw { border-left: 1px solid #101d3430; padding: 0 .6vw; gap: 3px; }
+.draw { padding: 0 .6vw; gap: 3px; }
+.draw + .draw { border-left: 1px solid #101d3420; }
 .draw .balls { font-size: min(3.75vw, 7.25vh); width: 100%; gap: .25em; }
 .previous-section { grid-column: 2 / -1; grid-template-columns: var(--day-inset) minmax(0, 1fr); background: var(--history); border-top: 1px solid var(--line); }
 .previous-combination .balls { font-size: min(2vw, 3.6vh); color: #203a64; gap: .48em; }
@@ -397,7 +399,6 @@ footer a:hover { text-decoration: underline; }
   .available-label { font-size: clamp(14px, 4.4vw, 27px); }
   .multiple .available-label { grid-column: 1; grid-row: 2; padding-block: .19em; }
   .today-draws { grid-column: 2; grid-row: 1 / 3; }
-  .draw:first-child { border: 0; }
   .previous-section { grid-column: 1 / -1; }
   .fixed-prize { font-size: 14px; }
   .exact-order { font-size: 9px; }
