@@ -203,15 +203,28 @@ function drawTile(x, y, width, height, number) {
   ctx.restore();
 }
 
-function drawCard({game, draw, conflict}, y, height) {
+function cardLayout(rows, height) {
   const x = 36, width = 1008;
-  const radius = Math.min(32, height * .15);
   const logoWidth = height > 300 ? 258 : 226;
+  // Size every row for the longest combination and the tallest visible caption.
+  const columns = Math.max(...rows.map(row => row.game.count));
+  const gap = Math.min(21, Math.max(12, height * .065));
+  const maxWidth = (width - logoWidth - 52 - (columns - 1) * gap) / columns;
+  const hasCaption = rows.some(({draw}) => !draw || resultDetails(draw));
+  const captionHeight = hasCaption ? Math.min(84, height * .235) : 0;
+  const tileHeight = Math.min(height > 300 ? 233 : 146, (height - captionHeight) * .78, maxWidth * 1.05);
+  const tileWidth = Math.min(maxWidth, tileHeight * 1.06);
+  return {x, width, height, logoWidth, gap, tileHeight, tileWidth, captionHeight};
+}
+
+function drawCard({game, draw, conflict}, y, layout) {
+  const {x, width, height, logoWidth, gap, tileHeight, tileWidth, captionHeight} = layout;
+  const radius = Math.min(32, height * .15);
   const split = x + logoWidth;
   const bodyWidth = width - logoWidth;
   const right = x + width - 26;
   const caption = draw ? resultDetails(draw) : conflict ? "Result under review" : "Awaiting result";
-  const stripHeight = caption ? Math.min(84, height * .235) : 0;
+  const stripHeight = caption ? captionHeight : 0;
   const stripY = y + height - stripHeight;
   const fill = gradient(x, y, x + width, y + height, "#fffaff", "#f1e4ff", "#dbc4fa", "#edddff");
   raisedBox(x, y, width, height, radius, fill, 6, "#c497fa");
@@ -221,11 +234,10 @@ function drawCard({game, draw, conflict}, y, height) {
   ctx.roundRect(x + 1, y + 1, width - 2, height - 2, radius - 1);
   ctx.clip();
   if (caption) {
-    ctx.fillStyle = gradient(0, stripY, 0, stripY + stripHeight, "#45157926", "#5e309510", "#8153ad1a");
+    ctx.fillStyle = gradient(split, 0, split + 92, 0, "#5e309500", "#5e30951a");
     ctx.fillRect(split, stripY, bodyWidth, stripHeight);
-    box(split, stripY, bodyWidth, 1, 0, "#7649aa34");
+    box(split, stripY, bodyWidth, 1, 0, gradient(split, 0, split + 92, 0, "#7649aa00", "#7649aa34"));
   }
-  box(split, y + height * .09, 2, height * .82, 1, "#69409885");
   ctx.restore();
 
   const orderHeight = game.max < 42 ? Math.min(43, height * .17) : 0;
@@ -245,11 +257,6 @@ function drawCard({game, draw, conflict}, y, height) {
   }
 
   // Short combinations share the same rightmost columns. Keep the original draw order.
-  const gap = Math.min(21, Math.max(12, height * .065));
-  const columns = Math.max(3, game.count);
-  const maxWidth = (bodyWidth - 52 - (columns - 1) * gap) / columns;
-  const tileHeight = Math.min(height > 300 ? 233 : 146, (height - stripHeight) * .78, maxWidth * 1.05);
-  const tileWidth = Math.min(maxWidth, tileHeight * 1.06);
   const tileY = y + (height - stripHeight - tileHeight) / 2;
   const numberX = right - tileWidth * game.count - gap * (game.count - 1);
   for (let i = 0; i < game.count; i++) {
@@ -323,7 +330,8 @@ function renderPoster() {
   const gap = rows.length <= 2 ? 24 : portrait ? 18 : 13;
   const cardHeight = (bottom - top - gap * Math.max(0, rows.length - 1)) / Math.max(1, rows.length);
   if (rows.length) {
-    rows.forEach((row, i) => drawCard(row, top + i * (cardHeight + gap), cardHeight));
+    const layout = cardLayout(rows, cardHeight);
+    rows.forEach((row, i) => drawCard(row, top + i * (cardHeight + gap), layout));
   } else {
     box(36, top, 1008, bottom - top, 28, "#faf5ff");
     print("Select a valid draw date", 540, (top + bottom) / 2, 40, ink, {align: "center"});
