@@ -114,7 +114,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 [hidden] { display: none !important; }
 .preview { width: min(100%, clamp(396px, 60vh, 560px)); justify-self: center; min-width: 0; }
 .preview-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: var(--muted); }
-.preview-heading h2 { font-size: 16px; margin: 0; color: #fff; }
+.preview-heading h2::before { content: '✦'; color: #d2aaff; margin-right: .65em; }
+.preview-heading h2 { font-size: 17px; margin: 0; color: #fff; }
 .preview-heading span { font-size: 13px; }
 canvas { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px #edceff38, 0 19px 48px #09011288; }
 body > footer { text-align: center; font-size: 12px; color: var(--muted); padding: 0 20px 24px; }
