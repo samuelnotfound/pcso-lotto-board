@@ -164,6 +164,13 @@ img { display: block; object-fit: contain; }
 }
 .logo-box { gap: clamp(3px, .55vh, 8px); }
 .logo-box img { width: 80%; height: clamp(42px, 8vh, 120px); }
+.exact-order {
+  color: #354966;
+  font-size: clamp(9px, min(.93vw, 1.7vh), 24px);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
 /* The schedule controls the tint. Keep previous draws on a neutral surface. */
 .available-today {
   --today-bg: #d6f5e9;
@@ -214,6 +221,7 @@ img { display: block; object-fit: contain; }
   line-height: 1.25;
   white-space: nowrap;
 }
+.starting-prize { color: #a0182c; font-weight: 750; }
 .history-meta {
   display: flex;
   flex-wrap: wrap;
@@ -231,7 +239,7 @@ img { display: block; object-fit: contain; }
 
 /* Time columns stay aligned across both days and both games. */
 .multiple { grid-template-rows: minmax(0, 2.18fr) minmax(0, 1fr); }
-.multiple .logo-box img { height: clamp(38px, 7.5vh, 116px); }
+.multiple .logo-box img { height: clamp(33px, 6.5vh, 98px); }
 .draw, .previous-combination { border-left: 1px solid var(--line); }
 .draw { padding: 0 .6vw; gap: 3px; }
 .draw .balls { font-size: min(3.95vw, 7.25vh); width: 100%; }
@@ -252,6 +260,8 @@ img { display: block; object-fit: contain; }
   min-width: 0;
 }
 .single-game .logo-box { border-right: 1px solid var(--line); }
+.digits .logo-box { gap: clamp(2px, .35vh, 5px); }
+.digits .logo-box img { height: clamp(32px, 6.5vh, 100px); }
 .next-date { color: var(--muted); font-size: clamp(11px, .95vw, 27px); font-weight: 600; white-space: nowrap; }
 .single-history .balls { font-size: min(2.15vw, 4vh); gap: .42em; color: #183259; }
 .single-current-result, .last-content { padding-inline: .65vw; }
@@ -332,7 +342,7 @@ footer a:hover { text-decoration: underline; }
   .section-title { padding-inline: 18px; font-size: 18px; }
   .multiple { grid-template-rows: auto auto; }
   .multiple .logo-box { padding-block: 10px; }
-  .multiple .logo-box img { height: clamp(38px, 9vw, 68px); }
+  .multiple .logo-box img { height: clamp(31px, 8vw, 60px); }
   .available-label { font-size: 14px; }
   .draw { padding: 6px 1vw; }
   .draw .balls { font-size: clamp(26px, 7.4vw, 64px); }
@@ -364,6 +374,7 @@ footer a:hover { text-decoration: underline; }
   .previous-date, .last-date { font-size: 1.15vh; }
   .available-label { font-size: 1.23vh; }
   .single-game .logo-box img { height: 5vh; }
+  .digits .single-game .logo-box img { height: 3.8vh; }
   .single-history .balls { font-size: min(2.65vh, 4vw); }
   .single-today .balls { font-size: min(2.4vh, 5vw); }
   .available-today .single-history .balls { font-size: min(1.8vh, 3.7vw); }
@@ -388,6 +399,7 @@ footer a:hover { text-decoration: underline; }
   .draw-countdown { font-size: 11px; }
   .multiple .logo-box { padding-block: 7px; }
   .available-label { font-size: 12px; padding: 0 .45em; }
+  .exact-order { font-size: 9px; }
   .draw .balls { gap: .2em; }
   .multiple .prize { font-size: 10px; }
   .previous-section { min-height: 58px; }

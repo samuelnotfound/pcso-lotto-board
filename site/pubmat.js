@@ -79,7 +79,9 @@ function drawCard(row, y, height, compact) {
   const x = 54, width = 972;
   box(x, y, width, height, compact ? 18 : 28, "#ffffff");
   const logoWidth = compact ? 166 : 250;
-  const logoHeight = compact ? height - 20 : Math.min(139, height * .34);
+  const exactOrder = game.max < 42;
+  const orderHeight = exactOrder ? (compact ? 21 : 32) : 0;
+  const logoHeight = compact ? height - 20 - orderHeight : Math.min(139, height * .34) - orderHeight;
   const logoX = compact ? x + 16 : x + (width - logoWidth) / 2;
   const logoY = compact ? y + 10 : y + height * .08;
   if (!imageIn(game.code, logoX, logoY, logoWidth - (compact ? 20 : 0), logoHeight)) {
@@ -87,9 +89,14 @@ function drawCard(row, y, height, compact) {
       align: "center", maxWidth: logoWidth - 22
     });
   }
+  if (exactOrder) {
+    print("In exact order", logoX + (logoWidth - (compact ? 20 : 0)) / 2,
+      logoY + logoHeight + orderHeight / 2, compact ? 19 : 28, "#603c80",
+      { align: "center", maxWidth: logoWidth - 20 });
+  }
   const numberAreaX = compact ? x + logoWidth + 16 : x + 30;
   const numberAreaWidth = compact ? width - logoWidth - 42 : width - 60;
-  const numberAreaY = compact ? y : logoY + logoHeight + 8;
+  const numberAreaY = compact ? y : logoY + logoHeight + orderHeight + 8;
   const numberAreaHeight = y + height - numberAreaY - (compact ? 0 : height * .06);
   const count = game.count;
   const gap = compact ? 12 : 20;
@@ -148,7 +155,7 @@ function renderPoster() {
     family: "Arial, sans-serif", weight: 700, align: "right", maxWidth: 640
   });
   const top = 323;
-  const bottom = height - 115;
+  const bottom = height - (published < rows.length ? 80 : 54);
   const gap = rows.length <= 2 ? 22 : 12;
   const cardHeight = (bottom - top - gap * Math.max(0, rows.length - 1)) / Math.max(1, rows.length);
   if (rows.length) {
@@ -158,10 +165,8 @@ function renderPoster() {
     print("Select a valid draw date", 540, (top + bottom) / 2, 40, ink, {align: "center"});
   }
   if (published < rows.length) {
-    print("RESULTS UPDATE AS DRAWS ARE PUBLISHED", 54, height - 77, 24, "#e9d9ff", {maxWidth: 680});
+    print("RESULTS UPDATE AS DRAWS ARE PUBLISHED", 540, height - 43, 24, "#e9d9ff", {align: "center", maxWidth: 972});
   }
-  print("Source: PCSO / Lotto Tayo", 54, height - (published < rows.length ? 43 : 58), 21, "#d1bce7", {family: "Arial, sans-serif", weight: 500});
-  imageIn("responsible", 799, height - 91, 227, 67);
 
   const incompleteDetails = rows.some(row => row.draw &&
     (row.draw.jackpot == null || resultDetails(row.draw).winners === "Pending"));
@@ -253,7 +258,6 @@ Promise.all([
   document.fonts.load("800 64px " + font),
   loadArtwork("titay", "assets/titay-quickconnect.png"),
   loadArtwork("pcso", "assets/pcso-emblem.png"),
-  loadArtwork("responsible", "assets/play-responsibly.png"),
   ...GAMES.map(game => loadArtwork(game.code, "assets/logo_" + game.code + ".png"))
 ]).then(() => {
   imagesReady = true;

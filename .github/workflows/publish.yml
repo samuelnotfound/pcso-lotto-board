@@ -11,6 +11,7 @@ on:
     - cron: '17 0,1,2,3,4,5,8,11,12,15,16,17,18,19,20,21,22,23 * * *'
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -59,6 +60,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+          name: github-pages-${{ github.run_attempt }}
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        shell: bash
+        run: |
+          for attempt in {1..12}; do
+            if count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name="$ARTIFACT_NAME" --jq '.total_count') && [ "$count" = 1 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Pages artifact metadata is unavailable"
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
