@@ -8,13 +8,13 @@
 
 :root {
   color-scheme: light;
-  --blue: #103996;
+  --blue: #153a8a;
   --navy: #0a255c;
-  --gold: #ffce36;
+  --gold: #f5c447;
   --ink: #111c32;
   --muted: #526585;
-  --line: #d8e1ef;
-  --history: #f6f8fc;
+  --line: #d9dfe8;
+  --history: #f4f6f9;
   --display: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
   --gutter: clamp(10px, 1.1vw, 26px);
   --label-column: 21%;
@@ -22,7 +22,7 @@
   font-family: "Segoe UI", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: #e6edf7;
+  background: #e9edf2;
 }
 * { box-sizing: border-box; }
 body, h1, h2 { margin: 0; }
@@ -40,7 +40,7 @@ img { display: block; object-fit: contain; }
   display: flex;
   align-items: center;
   gap: clamp(16px, 2vw, 48px);
-  background: linear-gradient(105deg, #ffcf34, #ffdf71);
+  background: var(--gold);
   padding: clamp(7px, 1vh, 16px) calc(1.4 * var(--gutter));
   border-bottom: 1px solid #ebbb30;
 }
@@ -171,21 +171,13 @@ img { display: block; object-fit: contain; }
   line-height: 1;
   white-space: nowrap;
 }
-/* The schedule controls the tint. Keep previous draws on a neutral surface. */
+/* Use one schedule highlight throughout the PCSO-inspired board. */
 .available-today {
-  --today-bg: #73e5a6;
-  --today-ink: #064f37;
-  background: var(--today-bg);
+  background: #f8d05c;
 }
-.available-today[data-game="3DL"],
-.available-today[data-game="SL49"] { --today-bg: #75c9ff; --today-ink: #104881; }
-.digits .available-today,
-.available-today[data-game="UL58"] { --today-bg: #c5a1ff; --today-ink: #47207f; }
-.available-today[data-game="LOTTO42"],
-.available-today[data-game="ML45"] { --today-bg: #ffbb79; --today-ink: #86330e; }
 .available-label {
   color: white;
-  background: var(--today-ink);
+  background: var(--navy);
   font-family: var(--display);
   font-size: clamp(15px, 1.6vw, 36px);
   font-weight: 800;
@@ -249,7 +241,7 @@ img { display: block; object-fit: contain; }
 .draw, .previous-combination { border-left: 1px solid var(--line); }
 .draw { padding: 0 .6vw; gap: 3px; }
 .draw .balls { font-size: min(3.95vw, 7.25vh); width: 100%; }
-.draw .balls.has-numbers { background: #ffda50; border-radius: 7px; padding: .065em 0 .105em; }
+.draw .balls.has-numbers { background: #fffdf5; border-radius: 5px; padding: .065em 0 .105em; }
 .previous-section { grid-column: 1 / -1; background: var(--history); border-top: 1px solid var(--line); }
 .previous-combination .balls { font-size: min(2vw, 3.6vh); color: #203a64; gap: .48em; }
 .previous-date, .last-date { color: var(--muted); font-size: clamp(12px, 1.04vw, 30px); font-weight: 600; line-height: 1.18; }
@@ -284,7 +276,7 @@ img { display: block; object-fit: contain; }
 .digits .single-game.available-today .balls { padding-inline: 15%; }
 .single-game .number-slot { width: 76%; max-width: 1.15em; }
 .single-today .balls { font-size: min(2.8vw, 4.5vh); }
-.single-today .balls.has-numbers { background: #ffda50; border-radius: 6px; padding-bottom: .07em; }
+.single-today .balls.has-numbers { background: #fffdf5; border-radius: 5px; padding-bottom: .07em; }
 .available-today .prize { font-size: clamp(10px, min(1vw, 1.7vh), 28px); line-height: 1.14; }
 footer {
   display: flex;
