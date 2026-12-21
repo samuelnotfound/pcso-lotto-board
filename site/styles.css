@@ -330,6 +330,10 @@ img { object-fit: contain; }
 .digits .single-game .balls { width: 80%; }
 .single-game .ball, .single-game .number-slot { height: 1.16em; border-radius: calc(.84 * var(--unit)); }
 .single-game .number-slot { width: 69%; max-width: 1.35em; height: .96em; justify-self: center; }
+.jackpots .single-today .number-slot {
+  background: linear-gradient(145deg, #ffdc77, #ffe897);
+  box-shadow: inset 0 0 0 1px #d59c20aa, inset 0 2px 6px #dd9b1a66, inset 0 -2px 5px #fff1a780;
+}
 .single-today .balls { font-size: calc(4.06 * var(--unit)); }
 .single-history .ball { background: var(--ice); box-shadow: inset 0 0 0 1px #c3d7f894, 0 2px 3px #1555921c; }
 .available-today .single-history .balls { font-size: calc(3.02 * var(--unit)); }
