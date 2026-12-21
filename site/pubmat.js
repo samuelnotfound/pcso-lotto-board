@@ -254,14 +254,12 @@ function drawCard({game, draw, conflict}, y, height) {
     });
 }
 
-function drawFooter(y, partial) {
-  const label = partial ? "RESULTS UPDATE AS DRAWS ARE PUBLISHED" : "PHILIPPINE CHARITY SWEEPSTAKES OFFICE";
-  lettering(label, 251, y, 578, 20, "#dbc4ef", 4);
+function drawFooter(y) {
   for (const side of [0, 1]) {
     ctx.save();
     ctx.translate(side * 1080, y);
     if (side) ctx.scale(-1, 1);
-    box(138, -1, 80, 2, 1, gradient(138, 0, 218, 0, "#7447aa44", "#b58bea"));
+    ctx.scale(.75, .75);
     for (let i = 0; i < 5; i++) {
       for (let j = -1; j <= 1; j++) {
         if ((i + j) % 2) continue;
@@ -285,7 +283,7 @@ function renderPoster() {
   ctx.fillRect(0, 0, 1080, height);
   reflections(0, 0, 1080, height, 0, .06);
   const top = drawHeader(validDate ? day : null, slot, portrait);
-  const bottom = height - (portrait ? 105 : 80);
+  const bottom = height - (portrait ? 64 : 54);
   const gap = rows.length <= 2 ? 24 : portrait ? 18 : 13;
   const cardHeight = (bottom - top - gap * Math.max(0, rows.length - 1)) / Math.max(1, rows.length);
   if (rows.length) {
@@ -294,7 +292,7 @@ function renderPoster() {
     box(36, top, 1008, bottom - top, 28, "#faf5ff");
     print("Select a valid draw date", 540, (top + bottom) / 2, 40, ink, {align: "center"});
   }
-  drawFooter((bottom + height) / 2, published < rows.length);
+  drawFooter((bottom + height) / 2);
 
   const incompleteDetails = rows.some(row => row.draw &&
     (row.draw.jackpot == null || resultDetails(row.draw).winners === "Pending"));
